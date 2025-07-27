@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- External storage - Downloads directory for exported apps -->
+    <external-path
+        name="external_downloads"
+        path="Download/" />
+
+    <!-- External storage - App specific directory -->
+    <external-path
+        name="external_files"
+        path="Android/data/com.expansion/files/" />
+
+    <!-- Internal app files directory -->
+    <files-path
+        name="internal_files"
+        path="." />
+
+    <!-- Internal app cache directory -->
+    <cache-path
+        name="internal_cache"
+        path="." />
+
+    <!-- Generated apps directory -->
+    <files-path
+        name="generated_apps"
+        path="generated_apps/" />
+
+    <!-- Models directory -->
+    <files-path
+        name="models"
+        path="models/" />
+
+    <!-- Templates directory -->
+    <files-path
+        name="templates"
+        path="templates/" />
+
+    <!-- Exports directory -->
+    <files-path
+        name="exports"
+        path="exports/" />
+
+    <!-- Temporary files -->
+    <cache-path
+        name="temp_files"
+        path="temp/" />
+
+    <!-- Images captured by camera -->
+    <cache-path
+        name="captured_images"
+        path="images/" />
+
+    <!-- Audio recordings -->
+    <cache-path
+        name="audio_recordings"
+        path="audio/" />
+
+    <!-- Backup files -->
+    <files-path
+        name="backups"
+        path="backups/" />
+
+    <!-- Shared files for export/import -->
+    <external-files-path
+        name="shared_files"
+        path="shared/" />
+</paths>

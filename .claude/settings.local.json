@@ -1,0 +1,19 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(wc:*)",
+      "Bash(./gradlew:*)",
+      "Bash(find:*)",
+      "Bash(grep:*)",
+      "Bash(gradlew:*)",
+      "Bash(.gradlew.bat assembleDebug)",
+      "Bash(ls:*)",
+      "Bash(timeout:*)",
+      "Bash(for:*)",
+      "Bash(do echo \"Processing $f\")",
+      "Bash(sed:*)",
+      "Bash(done)"
+    ],
+    "deny": []
+  }
+}

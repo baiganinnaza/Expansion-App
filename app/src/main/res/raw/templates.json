@@ -1,0 +1,235 @@
+{
+  "templates": [
+    {
+      "id": "template_water_tracker",
+      "name": "Water Intake Tracker",
+      "type": "tracker",
+      "category": "Health & Fitness",
+      "description": "Track your daily water consumption with reminders",
+      "icon": "water_drop",
+      "features": [
+        "Daily water goal setting",
+        "Intake history with charts",
+        "Hydration reminders",
+        "Weekly statistics",
+        "Export data to CSV"
+      ],
+      "defaultConfig": {
+        "dailyGoal": 2000,
+        "reminderInterval": 120,
+        "unit": "ml"
+      }
+    },
+    {
+      "id": "template_expense_tracker",
+      "name": "Expense Tracker",
+      "type": "tracker",
+      "category": "Finance",
+      "description": "Monitor your daily expenses and budget",
+      "icon": "attach_money",
+      "features": [
+        "Category-wise tracking",
+        "Monthly budget limits",
+        "Expense charts",
+        "Receipt photos",
+        "Export reports"
+      ],
+      "defaultConfig": {
+        "currency": "USD",
+        "categories": ["Food", "Transport", "Shopping", "Bills", "Entertainment"]
+      }
+    },
+    {
+      "id": "template_journal",
+      "name": "Daily Journal",
+      "type": "notes",
+      "category": "Lifestyle",
+      "description": "Write daily journal entries with mood tracking",
+      "icon": "book",
+      "features": [
+        "Rich text editor",
+        "Mood tracking",
+        "Photo attachments",
+        "Search entries",
+        "Pin important entries"
+      ],
+      "defaultConfig": {
+        "moods": ["Happy", "Sad", "Excited", "Calm", "Anxious"],
+        "reminderTime": "21:00"
+      }
+    },
+    {
+      "id": "template_recipe_book",
+      "name": "Recipe Collection",
+      "type": "notes",
+      "category": "Food & Drink",
+      "description": "Store and organize your favorite recipes",
+      "icon": "restaurant",
+      "features": [
+        "Recipe categories",
+        "Ingredients list",
+        "Cooking instructions",
+        "Photos",
+        "Cooking timer integration"
+      ],
+      "defaultConfig": {
+        "categories": ["Breakfast", "Lunch", "Dinner", "Dessert", "Snacks"]
+      }
+    },
+    {
+      "id": "template_quiz_game",
+      "name": "Quiz Master",
+      "type": "game",
+      "category": "Education",
+      "description": "Create and play custom quiz games",
+      "icon": "quiz",
+      "features": [
+        "Multiple choice questions",
+        "Score tracking",
+        "Difficulty levels",
+        "Categories",
+        "High scores"
+      ],
+      "defaultConfig": {
+        "timePerQuestion": 30,
+        "pointsPerCorrect": 10,
+        "categories": ["General", "Science", "History", "Geography"]
+      }
+    },
+    {
+      "id": "template_memory_game",
+      "name": "Memory Match",
+      "type": "game",
+      "category": "Puzzle",
+      "description": "Classic card matching memory game",
+      "icon": "grid_view",
+      "features": [
+        "Different grid sizes",
+        "Theme selection",
+        "Timer",
+        "Move counter",
+        "Best scores"
+      ],
+      "defaultConfig": {
+        "gridSize": "4x4",
+        "theme": "animals"
+      }
+    },
+    {
+      "id": "template_tip_calculator",
+      "name": "Tip Calculator",
+      "type": "calculator",
+      "category": "Finance",
+      "description": "Calculate tips and split bills easily",
+      "icon": "calculate",
+      "features": [
+        "Preset tip percentages",
+        "Bill splitting",
+        "Round up/down",
+        "Tax inclusion",
+        "History"
+      ],
+      "defaultConfig": {
+        "tipPercentages": [15, 18, 20, 25],
+        "includeTax": true
+      }
+    },
+    {
+      "id": "template_unit_converter",
+      "name": "Unit Converter",
+      "type": "calculator",
+      "category": "Utility",
+      "description": "Convert between different units of measurement",
+      "icon": "straighten",
+      "features": [
+        "Length conversion",
+        "Weight conversion",
+        "Temperature conversion",
+        "Volume conversion",
+        "Favorites"
+      ],
+      "defaultConfig": {
+        "categories": ["Length", "Weight", "Temperature", "Volume", "Area"]
+      }
+    },
+    {
+      "id": "template_task_manager",
+      "name": "Task Manager",
+      "type": "todo",
+      "category": "Productivity",
+      "description": "Organize tasks with priorities and due dates",
+      "icon": "task_alt",
+      "features": [
+        "Task priorities",
+        "Due dates",
+        "Categories",
+        "Subtasks",
+        "Progress tracking"
+      ],
+      "defaultConfig": {
+        "priorities": ["Low", "Medium", "High", "Urgent"],
+        "defaultReminder": "09:00"
+      }
+    },
+    {
+      "id": "template_habit_tracker",
+      "name": "Habit Builder",
+      "type": "todo",
+      "category": "Self Improvement",
+      "description": "Build and track daily habits",
+      "icon": "emoji_events",
+      "features": [
+        "Daily habit check-ins",
+        "Streak tracking",
+        "Statistics",
+        "Reminders",
+        "Habit categories"
+      ],
+      "defaultConfig": {
+        "reminderTime": "20:00",
+        "categories": ["Health", "Learning", "Fitness", "Mindfulness"]
+      }
+    },
+    {
+      "id": "template_pomodoro",
+      "name": "Pomodoro Timer",
+      "type": "timer",
+      "category": "Productivity",
+      "description": "Boost productivity with Pomodoro technique",
+      "icon": "timer",
+      "features": [
+        "Work/Break intervals",
+        "Session tracking",
+        "Notifications",
+        "Statistics",
+        "Custom intervals"
+      ],
+      "defaultConfig": {
+        "workDuration": 25,
+        "shortBreak": 5,
+        "longBreak": 15,
+        "sessionsUntilLongBreak": 4
+      }
+    },
+    {
+      "id": "template_meditation",
+      "name": "Meditation Timer",
+      "type": "timer",
+      "category": "Health & Wellness",
+      "description": "Simple meditation timer with bells",
+      "icon": "self_improvement",
+      "features": [
+        "Customizable duration",
+        "Interval bells",
+        "Background sounds",
+        "Session history",
+        "Breathing guide"
+      ],
+      "defaultConfig": {
+        "defaultDuration": 10,
+        "intervalBells": true,
+        "bellInterval": 5
+      }
+    }
+  ]
+}
