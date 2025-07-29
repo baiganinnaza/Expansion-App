@@ -7,7 +7,7 @@ import com.expansion.domain.repositories.MiniAppRepository
 import kotlinx.coroutines.flow.Flow
 import javax.inject.Inject
 
-class LoadMiniAppUseCase @Inject constructor(
+class LoadMAUC @Inject constructor(
     private val miniAppRepository: MiniAppRepository
 ) {
     fun getAllMiniApps(): Flow<List<MiniApp>> {

@@ -89,6 +89,52 @@ class PromptProcessor @Inject constructor() {
         val estimatedTokens = prompt.length / 4
         return estimatedTokens <= maxTokens
     }
+
+    fun buildStructuredPrompt(
+        systemPrompt: String,
+        userPrompt: String,
+        schema: String? = null
+    ): String {
+        return buildString {
+            appendLine("<|system|>")
+            appendLine(systemPrompt)
+            
+            schema?.let {
+                appendLine("\nExpected output format:")
+                appendLine(it)
+            }
+            
+            appendLine("\n<|user|>")
+            appendLine(userPrompt)
+            appendLine("\n<|assistant|>")
+        }
+    }
+
+    fun buildChatPrompt(messages: List<ChatMessage>): String {
+        return buildString {
+            messages.forEach { message ->
+                when (message.role) {
+                    "system" -> {
+                        appendLine("<|system|>")
+                        appendLine(message.content)
+                    }
+                    "user" -> {
+                        appendLine("<|user|>")
+                        appendLine(message.content)
+                    }
+                    "assistant" -> {
+                        appendLine("<|assistant|>")
+                        appendLine(message.content)
+                    }
+                }
+            }
+            
+            // Add assistant prompt for response
+            if (messages.lastOrNull()?.role != "assistant") {
+                appendLine("<|assistant|>")
+            }
+        }
+    }
 }
 
 data class PromptExample(

@@ -1,8 +1,8 @@
 package com.expansion.data.repositories
 
 import android.content.Context
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
-// import com.expansion.core.di.IoDispatcher
 import com.expansion.data.ai.LLMInference
 import com.expansion.data.local.preferences.AppPreferences
 import com.expansion.domain.models.AIResponse
@@ -15,13 +15,9 @@ import javax.inject.Inject
 
 class AIRepositoryImpl @Inject constructor(
     private val preferences: AppPreferences,
-    private val context: Context
-    // @IoDispatcher private val ioDispatcher: CoroutineDispatcher
+    @ApplicationContext private val context: Context,
+    private val llmInference: LLMInference
 ) : AIRepository {
-
-    // Note: LLMInference would be injected here in real implementation
-    // but shown as property for demonstration
-    private lateinit var llmInference: LLMInference
 
     override suspend fun generateMiniApp(
         prompt: String,
@@ -104,11 +100,12 @@ class AIRepositoryImpl @Inject constructor(
     }
 
     override suspend fun isModelAvailable(): Boolean = withContext(Dispatchers.IO) {
-        val modelPath = preferences.getModelPath()
-        if (modelPath.isNullOrEmpty()) return@withContext false
-
-        val modelFile = java.io.File(modelPath)
-        modelFile.exists() && modelFile.length() > 0
+        // Check if model manager can load the model (from assets or files)
+        return@withContext try {
+            llmInference.generateResponse("Test", "Hi", maxTokens = 1) != "Error: AI model not available"
+        } catch (e: Exception) {
+            false
+        }
     }
 
     override suspend fun getModelInfo(): Map<String, Any> = withContext(Dispatchers.IO) {

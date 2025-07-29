@@ -2,47 +2,23 @@ package com.expansion.ui.screens.creation
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-// import com.expansion.domain.models.AIResponse
-// import com.expansion.domain.models.GeneratedApp
-// import com.expansion.domain.usecases.GenerateMiniAppUseCase
-// import com.expansion.domain.usecases.SaveMiniAppUseCase
-// import dagger.hilt.android.lifecycle.HiltViewModel
+import com.expansion.domain.models.AIResponse
+import com.expansion.domain.usecases.GenerateMAUC
+import com.expansion.domain.usecases.SaveMAUC
+import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-// import javax.inject.Inject
+import javax.inject.Inject
 
-// Temporary minimal ViewModel without DI
-class CreationViewModel : ViewModel() {
-
-    private val _uiState = MutableStateFlow<String>("Ready")
-    val uiState: StateFlow<String> = _uiState.asStateFlow()
-
-    fun generateApp(
-        appType: String,
-        description: String,
-        features: List<String>
-    ) {
-        viewModelScope.launch {
-            // Placeholder implementation
-            _uiState.value = "Generating app: $description"
-        }
-    }
-
-    fun clearError() {
-        _uiState.value = "Ready"
-    }
-}
-
-/*
 @HiltViewModel
 class CreationViewModel @Inject constructor(
-    private val generateMiniAppUseCase: GenerateMiniAppUseCase,
-    private val saveMiniAppUseCase: SaveMiniAppUseCase
+    private val generateMiniAppUseCase: GenerateMAUC,
+    private val saveMiniAppUseCase: SaveMAUC
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow<AIResponse>(AIResponse.Success(""))
+    private val _uiState = MutableStateFlow<AIResponse>(AIResponse.Success("Ready"))
     val uiState: StateFlow<AIResponse> = _uiState.asStateFlow()
 
     fun generateApp(
@@ -56,9 +32,11 @@ class CreationViewModel @Inject constructor(
 
                 // If generation successful, save the app
                 if (response is AIResponse.Success) {
-                    val generatedApp = response.data as? GeneratedApp
-                    generatedApp?.let {
-                        saveMiniAppUseCase(it.miniApp)
+                    try {
+                        // TODO: Parse response data and save the app
+                        // For now, just keep the success state
+                    } catch (e: Exception) {
+                        _uiState.value = AIResponse.Error("Failed to save app: ${e.message}")
                     }
                 }
             }
@@ -66,7 +44,6 @@ class CreationViewModel @Inject constructor(
     }
 
     fun clearError() {
-        _uiState.value = AIResponse.Success("")
+        _uiState.value = AIResponse.Success("Ready")
     }
 }
-*/

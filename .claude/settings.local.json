@@ -12,7 +12,13 @@
       "Bash(for:*)",
       "Bash(do echo \"Processing $f\")",
       "Bash(sed:*)",
-      "Bash(done)"
+      "Bash(done)",
+      "Bash(rm:*)",
+      "Bash(adb:*)",
+      "Bash(emulator:*)",
+      "Bash($ANDROID_HOME/emulator/emulator:*)",
+      "Bash(mkdir:*)",
+      "Bash(taskkill:*)"
     ],
     "deny": []
   }

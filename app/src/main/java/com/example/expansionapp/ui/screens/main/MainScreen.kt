@@ -16,15 +16,14 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-// import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MainScreen(
     navController: NavHostController,
-    viewModel: MainViewModel = viewModel()
+    viewModel: MainViewModel = hiltViewModel()
 ) {
     var searchQuery by remember { mutableStateOf("") }
 
@@ -124,20 +123,37 @@ fun MainScreen(
                         title = "Templates",
                         subtitle = "Start from ready templates",
                         icon = Icons.Default.Dashboard,
-                        onClick = { /* Templates not implemented */ },
+                        onClick = { navController.navigate("library") },
                         modifier = Modifier.weight(1f)
                     )
                     ActionCard(
-                        title = "Ask Expansion",
-                        subtitle = "Get help and suggestions",
-                        icon = Icons.Default.Psychology,
-                        onClick = { /* Ask AI */ },
+                        title = "Download Model",
+                        subtitle = "Download Gemma 3n AI model",
+                        icon = Icons.Default.Download,
+                        onClick = { viewModel.downloadModel() },
                         modifier = Modifier.weight(1f)
                     )
                 }
             }
 
             Spacer(modifier = Modifier.height(32.dp))
+
+            // Model Status and Download Progress
+            val modelStatus by viewModel.modelStatus.collectAsState()
+            val downloadProgress by viewModel.downloadProgress.collectAsState()
+            
+            if (modelStatus != com.expansion.ui.screens.main.ModelStatus.Ready) {
+                ModelDownloadCard(
+                    status = modelStatus,
+                    progress = downloadProgress,
+                    onDownload = { viewModel.downloadModel() },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp)
+                )
+                
+                Spacer(modifier = Modifier.height(16.dp))
+            }
 
             // Search/Input Field
             OutlinedTextField(
@@ -173,7 +189,7 @@ fun MainScreen(
             Spacer(modifier = Modifier.height(24.dp))
 
             // Recent Apps Section
-            val recentApps = remember { emptyList<com.example.expansionapp.domain.models.MiniApp>() }
+            val recentApps = viewModel.recentApps
             if (recentApps.isNotEmpty()) {
                 Column(
                     modifier = Modifier
@@ -286,6 +302,116 @@ private fun RecentAppItem(
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant
             )
+        }
+    }
+}
+
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ModelDownloadCard(
+    status: com.expansion.ui.screens.main.ModelStatus,
+    progress: Float,
+    onDownload: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        modifier = modifier,
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = when (status) {
+                com.expansion.ui.screens.main.ModelStatus.Error -> Color(0xFFFFEBEE)
+                else -> MaterialTheme.colorScheme.primaryContainer
+            }
+        )
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Icon(
+                imageVector = when (status) {
+                    com.expansion.ui.screens.main.ModelStatus.NotDownloaded -> Icons.Default.Download
+                    com.expansion.ui.screens.main.ModelStatus.Downloading -> Icons.Default.CloudDownload
+                    com.expansion.ui.screens.main.ModelStatus.Ready -> Icons.Default.CheckCircle
+                    com.expansion.ui.screens.main.ModelStatus.Error -> Icons.Default.Error
+                },
+                contentDescription = null,
+                tint = when (status) {
+                    com.expansion.ui.screens.main.ModelStatus.Error -> Color(0xFFD32F2F)
+                    else -> MaterialTheme.colorScheme.onPrimaryContainer
+                },
+                modifier = Modifier.size(48.dp)
+            )
+            
+            Spacer(modifier = Modifier.height(12.dp))
+            
+            Text(
+                text = when (status) {
+                    com.expansion.ui.screens.main.ModelStatus.NotDownloaded -> "AI Model Required"
+                    com.expansion.ui.screens.main.ModelStatus.Downloading -> "Downloading AI Model..."
+                    com.expansion.ui.screens.main.ModelStatus.Ready -> "AI Model Ready"
+                    com.expansion.ui.screens.main.ModelStatus.Error -> "Download Failed"
+                },
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                textAlign = TextAlign.Center
+            )
+            
+            Text(
+                text = when (status) {
+                    com.expansion.ui.screens.main.ModelStatus.NotDownloaded -> "Download Gemma 3n model to start creating apps"
+                    com.expansion.ui.screens.main.ModelStatus.Downloading -> "Please wait while the model is being downloaded"
+                    com.expansion.ui.screens.main.ModelStatus.Ready -> "You can now create AI-powered apps"
+                    com.expansion.ui.screens.main.ModelStatus.Error -> "Failed to download model. Please try again"
+                },
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(horizontal = 8.dp)
+            )
+            
+            if (status == com.expansion.ui.screens.main.ModelStatus.Downloading) {
+                Spacer(modifier = Modifier.height(16.dp))
+                
+                LinearProgressIndicator(
+                    progress = { progress },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(8.dp),
+                    color = MaterialTheme.colorScheme.primary,
+                    trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                )
+                
+                Spacer(modifier = Modifier.height(8.dp))
+                
+                Text(
+                    text = "${(progress * 100).toInt()}%",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            
+            if (status == com.expansion.ui.screens.main.ModelStatus.NotDownloaded || status == com.expansion.ui.screens.main.ModelStatus.Error) {
+                Spacer(modifier = Modifier.height(16.dp))
+                
+                Button(
+                    onClick = onDownload,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFFFF9800)
+                    )
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Download,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Download Model")
+                }
+            }
         }
     }
 }

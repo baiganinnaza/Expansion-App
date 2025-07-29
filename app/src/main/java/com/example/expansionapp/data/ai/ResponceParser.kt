@@ -161,6 +161,39 @@ class ResponseParser @Inject constructor(
                         response.contains("class") ||
                         response.contains("fun"))
     }
+
+    fun parseResponse(rawResponse: String): String {
+        return rawResponse
+            .replace("<|assistant|>", "")
+            .replace("<|user|>", "")
+            .replace("<|system|>", "")
+            .replace("<start_of_turn>", "")
+            .replace("<end_of_turn>", "")
+            .replace("model", "")
+            .trim()
+    }
+
+    fun parseStructuredResponse(rawResponse: String, schema: String?): String {
+        val cleaned = parseResponse(rawResponse)
+        
+        // If there's a schema, try to validate against it
+        return if (schema != null && cleaned.contains("{") && cleaned.contains("}")) {
+            try {
+                val jsonStr = extractJson(cleaned)
+                // Validate JSON structure
+                JsonParser.parseString(jsonStr)
+                jsonStr
+            } catch (e: Exception) {
+                cleaned
+            }
+        } else {
+            cleaned
+        }
+    }
+
+    fun parseChatResponse(rawResponse: String): String {
+        return parseResponse(rawResponse)
+    }
 }
 
 data class ParsedApp(

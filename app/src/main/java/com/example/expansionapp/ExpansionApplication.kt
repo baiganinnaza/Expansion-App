@@ -1,20 +1,18 @@
 package com.expansion
 
 import android.app.Application
+import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import java.io.File
 
-// @HiltAndroidApp
+@HiltAndroidApp
 class ExpansionApplication : Application() {
 
     // Application scope for long-running tasks
     private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-
-    // @Inject
-    // lateinit var modelManager: com.expansion.data.ai.GemmaModelManager
 
     override fun onCreate() {
         super.onCreate()
@@ -23,9 +21,9 @@ class ExpansionApplication : Application() {
         initializeApp()
 
         // Check and prepare AI model
-        // applicationScope.launch {
-        //     checkAndPrepareModel()
-        // }
+        applicationScope.launch {
+            checkAndPrepareModel()
+        }
     }
 
     private fun initializeApp() {
@@ -64,24 +62,63 @@ class ExpansionApplication : Application() {
 
     private suspend fun checkAndPrepareModel() {
         try {
-            // Check if model exists
+            // Check if model exists in filesDir
             val modelFile = File(filesDir, "models/gemma-3n-E4B-it-Q2_K.gguf")
-
+            
             if (!modelFile.exists()) {
-                // Copy from assets if included in APK
-                copyModelFromAssets()
+                logInfo("Model file not found in filesDir, trying to copy from project root...")
+                
+                try {
+                    // Try to copy from the root models directory
+                    val appDir: File? = File(filesDir.absolutePath).parentFile
+                    val dataDir: File? = appDir?.parentFile
+                    val packageDir: File? = dataDir?.parentFile
+                    
+                    if (packageDir != null) {
+                        val rootModelFile = File(packageDir.absolutePath + "/models/gemma-3n/gemma-3n-E4B-it-Q2_K.gguf")
+                        
+                        if (rootModelFile.exists()) {
+                            logInfo("Found model at: ${rootModelFile.absolutePath}")
+                            copyModelFromRoot(rootModelFile, modelFile)
+                        } else {
+                            logWarning("Model file not found at: ${rootModelFile.absolutePath}")
+                            // Try to copy from assets if included in APK
+                            copyModelFromAssets()
+                        }
+                    } else {
+                        logWarning("Could not determine project root directory")
+                        copyModelFromAssets()
+                    }
+                } catch (e: Exception) {
+                    logError("Error locating model file", e)
+                    copyModelFromAssets()
+                }
             }
 
-            // Validate model
-            // if (modelFile.exists() && modelManager.validateModel()) {
-            //     // Model is ready
-            //     logInfo("AI model ready: ${modelFile.name}")
-            // } else {
-            //     logWarning("AI model not found or invalid")
-            // }
+            if (modelFile.exists()) {
+                logInfo("AI model ready: ${modelFile.name}, size: ${modelFile.length()} bytes")
+            } else {
+                logWarning("AI model not found or could not be copied")
+            }
 
         } catch (e: Exception) {
             logError("Error preparing AI model", e)
+        }
+    }
+
+    private suspend fun copyModelFromRoot(sourceFile: File, targetFile: File) {
+        try {
+            targetFile.parentFile?.mkdirs()
+            
+            sourceFile.inputStream().use { input ->
+                targetFile.outputStream().use { output ->
+                    input.copyTo(output)
+                }
+            }
+            
+            logInfo("Model copied from root directory successfully")
+        } catch (e: Exception) {
+            logError("Error copying model from root directory", e)
         }
     }
 
@@ -102,6 +139,8 @@ class ExpansionApplication : Application() {
                 }
 
                 logInfo("Model copied from assets successfully")
+            } else {
+                logWarning("Model not found in assets")
             }
         } catch (e: Exception) {
             logError("Error copying model from assets", e)

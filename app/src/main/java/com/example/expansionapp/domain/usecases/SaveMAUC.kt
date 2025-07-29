@@ -6,7 +6,7 @@ import com.example.expansionapp.domain.models.MiniApp
 import com.expansion.domain.repositories.MiniAppRepository
 import javax.inject.Inject
 
-class SaveMiniAppUseCase @Inject constructor(
+class SaveMAUC @Inject constructor(
     private val miniAppRepository: MiniAppRepository
 ) {
     suspend operator fun invoke(miniApp: MiniApp): Result<Boolean> {

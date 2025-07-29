@@ -3,53 +3,102 @@ package com.expansion.ui.screens.main
 import androidx.compose.runtime.mutableStateListOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-// import com.example.expansionapp.domain.models.MiniApp
-// import com.expansion.domain.usecases.LoadMiniAppUseCase
-// import dagger.hilt.android.lifecycle.HiltViewModel
+import com.example.expansionapp.domain.models.MiniApp
+import com.expansion.domain.usecases.LoadMAUC
+import com.expansion.data.ai.ModelDownloader
+import com.expansion.data.ai.GemmaModelManager
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-// import javax.inject.Inject
+import javax.inject.Inject
 
-// Temporary minimal ViewModel without DI
-class MainViewModel : ViewModel() {
-
-    private val _recentApps = mutableStateListOf<String>()
-    val recentApps: List<String> = _recentApps
-
-    init {
-        loadRecentApps()
-    }
-
-    private fun loadRecentApps() {
-        viewModelScope.launch {
-            // Placeholder implementation
-            _recentApps.clear()
-            _recentApps.addAll(listOf("Sample App 1", "Sample App 2", "Sample App 3"))
-        }
-    }
-}
-
-/*
 @HiltViewModel
 class MainViewModel @Inject constructor(
-    private val loadMiniAppUseCase: LoadMiniAppUseCase
+    private val loadMiniAppUseCase: LoadMAUC,
+    private val modelDownloader: ModelDownloader,
+    private val gemmaModelManager: GemmaModelManager
 ) : ViewModel() {
 
     private val _recentApps = mutableStateListOf<MiniApp>()
     val recentApps: List<MiniApp> = _recentApps
 
+    private val _modelStatus = MutableStateFlow(ModelStatus.NotDownloaded)
+    val modelStatus: StateFlow<ModelStatus> = _modelStatus.asStateFlow()
+
+    private val _downloadProgress = MutableStateFlow(0f)
+    val downloadProgress: StateFlow<Float> = _downloadProgress.asStateFlow()
+
     init {
         loadRecentApps()
+        checkModelStatus()
     }
 
     private fun loadRecentApps() {
         viewModelScope.launch {
-            loadMiniAppUseCase.getAllMiniApps().collect { apps ->
-                _recentApps.clear()
-                _recentApps.addAll(
-                    apps.sortedByDescending { it.lastModified }.take(5)
-                )
+            try {
+                loadMiniAppUseCase.getAllMiniApps().collect { apps ->
+                    _recentApps.clear()
+                    _recentApps.addAll(
+                        apps.sortedByDescending { it.lastModified }.take(5)
+                    )
+                }
+            } catch (e: Exception) {
+                // Log error but don't crash
+                e.printStackTrace()
+            }
+        }
+    }
+
+    private fun checkModelStatus() {
+        viewModelScope.launch {
+            if (modelDownloader.isModelDownloaded()) {
+                _modelStatus.value = ModelStatus.Ready
+            } else {
+                _modelStatus.value = ModelStatus.NotDownloaded
+            }
+        }
+    }
+
+    fun downloadModel() {
+        viewModelScope.launch {
+            try {
+                _modelStatus.value = ModelStatus.Downloading
+                _downloadProgress.value = 0f
+
+                // Start progress tracking
+                val progressJob = launch {
+                    while (_modelStatus.value == ModelStatus.Downloading) {
+                        _downloadProgress.value = modelDownloader.getDownloadProgress()
+                        delay(500) // Update every 500ms
+                    }
+                }
+
+                val success = modelDownloader.downloadModelIfNeeded()
+                progressJob.cancel()
+
+                if (success) {
+                    _modelStatus.value = ModelStatus.Ready
+                    _downloadProgress.value = 1f
+                } else {
+                    _modelStatus.value = ModelStatus.Error
+                    _downloadProgress.value = 0f
+                }
+
+            } catch (e: Exception) {
+                _modelStatus.value = ModelStatus.Error
+                _downloadProgress.value = 0f
+                e.printStackTrace()
             }
         }
     }
 }
-*/
+
+enum class ModelStatus {
+    NotDownloaded,
+    Downloading,
+    Ready,
+    Error
+}

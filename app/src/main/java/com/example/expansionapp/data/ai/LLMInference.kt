@@ -1,6 +1,6 @@
 package com.expansion.data.ai
 
-// import com.expansion.core.di.DefaultDispatcher
+import android.util.Log
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -12,10 +12,13 @@ class LLMInference @Inject constructor(
     private val modelManager: GemmaModelManager,
     private val promptProcessor: PromptProcessor,
     private val responseParser: ResponseParser
-    // @DefaultDispatcher private val defaultDispatcher: CoroutineDispatcher
 ) {
     
     private val defaultDispatcher = Dispatchers.Default
+
+    companion object {
+        private const val TAG = "LLMInference"
+    }
 
     suspend fun generateResponse(
         systemPrompt: String,
@@ -25,19 +28,79 @@ class LLMInference @Inject constructor(
         topK: Int = 40,
         topP: Float = 0.95f
     ): String = withContext(defaultDispatcher) {
-        // Placeholder implementation
-        "Generated response for: $userPrompt"
+        try {
+            if (!modelManager.isModelLoaded()) {
+                Log.w(TAG, "Model not loaded, attempting to load...")
+                if (!modelManager.loadModel()) {
+                    return@withContext "Error: AI model not available"
+                }
+            }
+
+            Log.d(TAG, "Generating response with system: ${systemPrompt.take(50)}... user: ${userPrompt.take(50)}...")
+            
+            // Build complete prompt
+            val fullPrompt = promptProcessor.buildPrompt(systemPrompt, userPrompt)
+            
+            // Generate response using the model
+            val rawResponse = modelManager.generateText(
+                prompt = fullPrompt,
+                maxTokens = maxTokens,
+                temperature = temperature,
+                topK = topK,
+                topP = topP
+            )
+            
+            // Parse and clean the response
+            val cleanedResponse = responseParser.parseResponse(rawResponse)
+            
+            Log.d(TAG, "Response generated successfully, length: ${cleanedResponse.length}")
+            cleanedResponse
+            
+        } catch (e: Exception) {
+            Log.e(TAG, "Error generating response", e)
+            "Error generating response: ${e.message}"
+        }
     }
 
     suspend fun generateStructuredResponse(
         systemPrompt: String,
         userPrompt: String,
-        schema: String?,
+        schema: String? = null,
         maxTokens: Int = 2048,
         temperature: Float = 0.3f
     ): String = withContext(defaultDispatcher) {
-        // Placeholder implementation
-        "Structured response for: $userPrompt"
+        try {
+            if (!modelManager.isModelLoaded()) {
+                Log.w(TAG, "Model not loaded, attempting to load...")
+                if (!modelManager.loadModel()) {
+                    return@withContext "Error: AI model not available"
+                }
+            }
+
+            Log.d(TAG, "Generating structured response...")
+            
+            // Build structured prompt with schema if provided
+            val fullPrompt = promptProcessor.buildStructuredPrompt(systemPrompt, userPrompt, schema)
+            
+            // Generate response with lower temperature for more consistent structure
+            val rawResponse = modelManager.generateText(
+                prompt = fullPrompt,
+                maxTokens = maxTokens,
+                temperature = temperature,
+                topK = 40,
+                topP = 0.9f
+            )
+            
+            // Parse structured response
+            val structuredResponse = responseParser.parseStructuredResponse(rawResponse, schema)
+            
+            Log.d(TAG, "Structured response generated successfully")
+            structuredResponse
+            
+        } catch (e: Exception) {
+            Log.e(TAG, "Error generating structured response", e)
+            "Error generating structured response: ${e.message}"
+        }
     }
 
     suspend fun chat(
@@ -45,12 +108,37 @@ class LLMInference @Inject constructor(
         maxTokens: Int = 2048,
         temperature: Float = 0.7f
     ): String = withContext(defaultDispatcher) {
-        // Placeholder implementation
-        "Chat response for ${messages.lastOrNull()?.content}"
+        try {
+            if (!modelManager.isModelLoaded()) {
+                Log.w(TAG, "Model not loaded, attempting to load...")
+                if (!modelManager.loadModel()) {
+                    return@withContext "Error: AI model not available"
+                }
+            }
+
+            Log.d(TAG, "Processing chat with ${messages.size} messages")
+            
+            // Build chat prompt from message history
+            val chatPrompt = promptProcessor.buildChatPrompt(messages)
+            
+            // Generate response
+            val rawResponse = modelManager.generateText(
+                prompt = chatPrompt,
+                maxTokens = maxTokens,
+                temperature = temperature,
+                topK = 40,
+                topP = 0.95f
+            )
+            
+            // Parse chat response
+            val chatResponse = responseParser.parseChatResponse(rawResponse)
+            
+            Log.d(TAG, "Chat response generated successfully")
+            chatResponse
+            
+        } catch (e: Exception) {
+            Log.e(TAG, "Error in chat generation", e)
+            "Error in chat: ${e.message}"
+        }
     }
 }
-
-data class ChatMessage(
-    val role: String, // "system", "user", "assistant"
-    val content: String
-)

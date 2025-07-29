@@ -1,8 +1,8 @@
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
-    // id("com.google.devtools.ksp")
-    // id("dagger.hilt.android.plugin")
+    id("com.google.devtools.ksp")
+    id("dagger.hilt.android.plugin")
     id("kotlin-parcelize")
 }
 
@@ -27,6 +27,16 @@ android {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64")
         }
     }
+
+    // Разделение APK по архитектурам отключено для упрощения
+    // splits {
+    //     abi {
+    //         isEnable = true
+    //         reset()
+    //         include("arm64-v8a", "armeabi-v7a", "x86_64")
+    //         isUniversalApk = true
+    //     }
+    // }
 
     buildTypes {
         release {
@@ -65,31 +75,34 @@ android {
         }
     }
 
+    // 16KB alignment для совместимости с Android
+    packagingOptions {
+        jniLibs {
+            useLegacyPackaging = false
+        }
+    }
+
     // Настройка для больших файлов (модели)
     aaptOptions {
         noCompress += listOf("gguf", "ggml", "bin")
     }
 
-    // Настройка для C++ кода - временно отключено
-    /*
+    // Настройка для C++ кода
     externalNativeBuild {
         cmake {
             path = file("src/main/cpp/CMakeLists.txt")
             version = "3.22.1"
         }
     }
-    */
 
     ndkVersion = "26.1.10909125"
 
-    // Настройка sourceSets для моделей - временно отключено
-    /*
-    sourceSets {
-        getByName("main") {
-            assets.srcDirs("src/main/assets", "${rootDir}/models")
-        }
-    }
-    */
+    // Настройка sourceSets для моделей - отключено для уменьшения размера APK
+    // sourceSets {
+    //     getByName("main") {
+    //         assets.srcDirs("src/main/assets", "${rootDir}/models")
+    //     }
+    // }
 }
 
 dependencies {
@@ -111,12 +124,12 @@ dependencies {
 
     // Navigation
     implementation("androidx.navigation:navigation-compose:2.7.7")
-    // implementation("androidx.hilt:hilt-navigation-compose:1.1.0")
+    implementation("androidx.hilt:hilt-navigation-compose:1.1.0")
 
     // Dependency Injection
-    // implementation("com.google.dagger:hilt-android:2.48.1")
+    implementation("com.google.dagger:hilt-android:2.48.1")
     implementation(libs.androidx.core.splashscreen)
-    // ksp("com.google.dagger:hilt-compiler:2.48.1")
+    ksp("com.google.dagger:hilt-compiler:2.48.1")
 
     // Coroutines
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3")
@@ -125,7 +138,7 @@ dependencies {
     // Room Database
     implementation("androidx.room:room-runtime:2.6.1")
     implementation("androidx.room:room-ktx:2.6.1")
-    // ksp("androidx.room:room-compiler:2.6.1")
+    ksp("androidx.room:room-compiler:2.6.1")
 
     // DataStore
     implementation("androidx.datastore:datastore-preferences:1.0.0")

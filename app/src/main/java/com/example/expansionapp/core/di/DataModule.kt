@@ -1,10 +1,7 @@
 package com.expansion.core.di
 
-// DataModule disabled temporarily for minimal build
-/*
 import android.content.Context
 import androidx.room.Room
-import com.expansion.core.di.IoDispatcher
 import com.expansion.core.constants.AppConstants
 import com.expansion.data.local.database.ExpansionDatabase
 import com.expansion.data.local.database.dao.ComponentDao
@@ -18,6 +15,7 @@ import com.expansion.domain.repositories.AIRepository
 import com.expansion.domain.repositories.MiniAppRepository
 import com.expansion.domain.repositories.TemplateRepository
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import com.google.gson.Gson
 import dagger.Module
 import dagger.Provides
@@ -76,14 +74,12 @@ object DataModule {
     fun provideMiniAppRepository(
         miniAppDao: MiniAppDao,
         componentDao: ComponentDao,
-        fileManager: LocalFileManager,
-        @IoDispatcher dispatcher: CoroutineDispatcher
+        fileManager: LocalFileManager
     ): MiniAppRepository {
         return MiniAppRepositoryImpl(
             miniAppDao = miniAppDao,
             componentDao = componentDao,
-            fileManager = fileManager,
-            ioDispatcher = dispatcher
+            fileManager = fileManager
         )
     }
 
@@ -92,25 +88,28 @@ object DataModule {
     fun provideAIRepository(
         preferences: AppPreferences,
         @ApplicationContext context: Context,
-        @IoDispatcher dispatcher: CoroutineDispatcher
+        llmInference: com.expansion.data.ai.LLMInference
     ): AIRepository {
         return AIRepositoryImpl(
             preferences = preferences,
             context = context,
-            ioDispatcher = dispatcher
+            llmInference = llmInference
         )
     }
 
     @Provides
     @Singleton
     fun provideTemplateRepository(
-        fileManager: LocalFileManager,
-        @IoDispatcher dispatcher: CoroutineDispatcher
+        fileManager: LocalFileManager
     ): TemplateRepository {
         return TemplateRepositoryImpl(
-            fileManager = fileManager,
-            ioDispatcher = dispatcher
+            fileManager = fileManager
         )
     }
+
+    @Provides
+    @Singleton
+    fun provideGson(): Gson {
+        return Gson()
+    }
 }
-*/

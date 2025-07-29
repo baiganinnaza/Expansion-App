@@ -7,7 +7,7 @@ import com.expansion.domain.repositories.AIRepository
 import kotlinx.coroutines.flow.Flow
 import javax.inject.Inject
 
-class GenerateMiniAppUseCase @Inject constructor(
+class GenerateMAUC @Inject constructor(
     private val aiRepository: AIRepository
 ) {
     suspend operator fun invoke(
