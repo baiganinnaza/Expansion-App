@@ -1,4 +1,4 @@
-package com.example.expansionapp
+package com.expansion
 
 import org.junit.Test
 

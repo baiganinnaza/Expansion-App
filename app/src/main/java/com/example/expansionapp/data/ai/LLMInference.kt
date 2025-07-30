@@ -41,14 +41,21 @@ class LLMInference @Inject constructor(
             // Build complete prompt
             val fullPrompt = promptProcessor.buildPrompt(systemPrompt, userPrompt)
             
-            // Generate response using the model
-            val rawResponse = modelManager.generateText(
-                prompt = fullPrompt,
-                maxTokens = maxTokens,
-                temperature = temperature,
-                topK = topK,
-                topP = topP
-            )
+            // Generate response using the model with timeout
+            val rawResponse = kotlinx.coroutines.withTimeoutOrNull(45000L) { // 45 second timeout
+                try {
+                    modelManager.generateText(
+                        prompt = fullPrompt,
+                        maxTokens = maxTokens,
+                        temperature = temperature,
+                        topK = topK,
+                        topP = topP
+                    )
+                } catch (e: Exception) {
+                    Log.e(TAG, "Model generation failed", e)
+                    "Error: Model generation failed - ${e.message}"
+                }
+            } ?: "Error: Generation timed out after 45 seconds"
             
             // Parse and clean the response
             val cleanedResponse = responseParser.parseResponse(rawResponse)

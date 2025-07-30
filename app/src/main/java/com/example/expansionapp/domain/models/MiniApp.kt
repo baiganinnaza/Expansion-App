@@ -1,4 +1,4 @@
-package com.example.expansionapp.domain.models
+package com.expansion.domain.models
 
 data class MiniApp(
     val id: String = System.currentTimeMillis().toString(),

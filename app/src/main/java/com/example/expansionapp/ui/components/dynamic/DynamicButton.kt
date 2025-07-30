@@ -37,15 +37,30 @@ fun DynamicButton(
 
     val buttonColors = if (outlined) {
         ButtonDefaults.outlinedButtonColors(
-            contentColor = textColor?.let { Color(android.graphics.Color.parseColor(it)) }
-                ?: MaterialTheme.colorScheme.primary
+            contentColor = textColor?.let { 
+                try { 
+                    Color(android.graphics.Color.parseColor(it)) 
+                } catch (e: Exception) { 
+                    MaterialTheme.colorScheme.primary 
+                }
+            } ?: MaterialTheme.colorScheme.primary
         )
     } else {
         ButtonDefaults.buttonColors(
-            containerColor = backgroundColor?.let { Color(android.graphics.Color.parseColor(it)) }
-                ?: MaterialTheme.colorScheme.primary,
-            contentColor = textColor?.let { Color(android.graphics.Color.parseColor(it)) }
-                ?: MaterialTheme.colorScheme.onPrimary
+            containerColor = backgroundColor?.let { 
+                try { 
+                    Color(android.graphics.Color.parseColor(it)) 
+                } catch (e: Exception) { 
+                    MaterialTheme.colorScheme.primary 
+                }
+            } ?: MaterialTheme.colorScheme.primary,
+            contentColor = textColor?.let { 
+                try { 
+                    Color(android.graphics.Color.parseColor(it)) 
+                } catch (e: Exception) { 
+                    MaterialTheme.colorScheme.onPrimary 
+                }
+            } ?: MaterialTheme.colorScheme.onPrimary
         )
     }
 

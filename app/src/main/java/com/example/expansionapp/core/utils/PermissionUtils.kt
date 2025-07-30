@@ -1,4 +1,4 @@
-package com.example.expansionapp.core.utils
+package com.expansion.core.utils
 
 import android.Manifest
 import android.content.Context

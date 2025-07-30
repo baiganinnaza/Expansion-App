@@ -88,12 +88,14 @@ object DataModule {
     fun provideAIRepository(
         preferences: AppPreferences,
         @ApplicationContext context: Context,
-        llmInference: com.expansion.data.ai.LLMInference
+        llmInference: com.expansion.data.ai.LLMInference,
+        templateRepository: TemplateRepository
     ): AIRepository {
         return AIRepositoryImpl(
             preferences = preferences,
             context = context,
-            llmInference = llmInference
+            llmInference = llmInference,
+            templateRepository = templateRepository
         )
     }
 

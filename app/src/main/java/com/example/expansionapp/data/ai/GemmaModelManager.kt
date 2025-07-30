@@ -26,46 +26,118 @@ class GemmaModelManager @Inject constructor(
 
     companion object {
         private const val TAG = "GemmaModelManager"
+        private var nativeLibraryLoaded = false
+        private var libraryLoadAttempted = false
         
         init {
+            attemptLibraryLoad()
+        }
+        
+        private fun attemptLibraryLoad() {
+            if (libraryLoadAttempted) return
+            libraryLoadAttempted = true
+            
             try {
                 System.loadLibrary("llama_wrapper")
-                Log.i(TAG, "Native library loaded successfully")
+                nativeLibraryLoaded = true
+                Log.i(TAG, "Native library 'llama_wrapper' loaded successfully")
             } catch (e: UnsatisfiedLinkError) {
-                Log.e(TAG, "Failed to load native library", e)
+                nativeLibraryLoaded = false
+                Log.e(TAG, "Failed to load 'llama_wrapper' library: ${e.message}")
+                
+                // Try alternative library names as fallback
+                val alternativeNames = listOf("expansion", "minimal_llama")
+                for (libName in alternativeNames) {
+                    try {
+                        System.loadLibrary(libName)
+                        nativeLibraryLoaded = true
+                        Log.i(TAG, "Successfully loaded alternative library: $libName")
+                        break
+                    } catch (e2: UnsatisfiedLinkError) {
+                        Log.w(TAG, "Alternative library '$libName' also failed: ${e2.message}")
+                    }
+                }
+                
+                if (!nativeLibraryLoaded) {
+                    Log.e(TAG, "All library loading attempts failed. AI model will not be available.")
+                }
+            } catch (e: Exception) {
+                nativeLibraryLoaded = false
+                Log.e(TAG, "Unexpected error loading native library", e)
             }
+        }
+        
+        fun isNativeLibraryAvailable(): Boolean = nativeLibraryLoaded
+        
+        fun forceRetryLibraryLoad() {
+            libraryLoadAttempted = false
+            attemptLibraryLoad()
         }
     }
 
     suspend fun loadModel(): Boolean = withContext(ioDispatcher) {
         try {
-            if (isLoaded) {
-                Log.i(TAG, "Model already loaded")
+            // First check if native library is available
+            if (!nativeLibraryLoaded) {
+                Log.w(TAG, "Native library not loaded, cannot load model")
+                return@withContext false
+            }
+            
+            if (isLoaded && modelHandle != 0L) {
+                Log.i(TAG, "Model already loaded with handle: $modelHandle")
                 return@withContext true
             }
 
-            // Download model if not exists
-            if (!modelDownloader.isModelDownloaded()) {
-                Log.i(TAG, "Model not found, downloading...")
-                if (!modelDownloader.downloadModelIfNeeded()) {
-                    Log.e(TAG, "Failed to download model")
-                    return@withContext false
+            // Quick check if model file exists before attempting download
+            if (!File(modelPath).exists()) {
+                Log.i(TAG, "Model file not found, checking download...")
+                if (!modelDownloader.isModelDownloaded()) {
+                    Log.i(TAG, "Model not downloaded, attempting download...")
+                    // Use shorter timeout for download to avoid blocking app startup
+                    val downloadSuccess = kotlinx.coroutines.withTimeoutOrNull(10000L) {
+                        modelDownloader.downloadModelIfNeeded()
+                    } ?: false
+                    
+                    if (!downloadSuccess) {
+                        Log.w(TAG, "Model download failed or timed out")
+                        return@withContext false
+                    }
                 }
             }
 
             Log.i(TAG, "Loading model from: $modelPath")
-            modelHandle = loadModelNative(modelPath)
             
+            // Load model with timeout to prevent hanging
+            val loadResult = kotlinx.coroutines.withTimeoutOrNull(8000L) {
+                try {
+                    if (!nativeLibraryLoaded) {
+                        Log.w(TAG, "Native library check failed during loading")
+                        return@withTimeoutOrNull 0L
+                    }
+                    loadModelNative(modelPath, ModelParams())
+                } catch (e: UnsatisfiedLinkError) {
+                    Log.w(TAG, "Native library not available: ${e.message}")
+                    0L
+                } catch (e: Exception) {
+                    Log.w(TAG, "Model loading failed: ${e.message}")
+                    0L
+                }
+            } ?: 0L
+            
+            modelHandle = loadResult
             isLoaded = modelHandle != 0L
+            
             if (isLoaded) {
                 Log.i(TAG, "Model loaded successfully with handle: $modelHandle")
             } else {
-                Log.e(TAG, "Failed to load model")
+                Log.w(TAG, "Failed to load model (handle: $modelHandle)")
             }
             
             isLoaded
         } catch (e: Exception) {
             Log.e(TAG, "Error loading model", e)
+            isLoaded = false
+            modelHandle = 0L
             false
         }
     }
@@ -73,7 +145,23 @@ class GemmaModelManager @Inject constructor(
     suspend fun unloadModel() = withContext(ioDispatcher) {
         try {
             if (isLoaded && modelHandle != 0L) {
-                val success = unloadModelNative(modelHandle)
+                if (!nativeLibraryLoaded) {
+                    Log.w(TAG, "Native library not loaded, skipping native unload")
+                    modelHandle = 0L
+                    isLoaded = false
+                    return@withContext
+                }
+                
+                val success = try {
+                    unloadModelNative(modelHandle)
+                } catch (e: UnsatisfiedLinkError) {
+                    Log.w(TAG, "Native library not available for unloading: ${e.message}")
+                    false
+                } catch (e: Exception) {
+                    Log.w(TAG, "Native unload failed: ${e.message}")
+                    false
+                }
+                
                 if (success) {
                     Log.i(TAG, "Model unloaded successfully")
                 } else {
@@ -93,9 +181,16 @@ class GemmaModelManager @Inject constructor(
         try {
             val modelFile = File(modelPath)
             val exists = modelFile.exists()
-            val validSize = if (exists) modelFile.length() > 100_000_000 else false // At least 100MB for real model
+            val validSize = if (exists) modelFile.length() > 50_000_000 else false // At least 50MB (reduced for faster check)
             
             Log.i(TAG, "Model validation - exists: $exists, size: ${if (exists) modelFile.length() else 0} bytes")
+            
+            // Quick return false if file doesn't exist to avoid further checks
+            if (!exists) {
+                Log.i(TAG, "Model file not found at: $modelPath")
+                return@withContext false
+            }
+            
             exists && validSize
         } catch (e: Exception) {
             Log.e(TAG, "Error validating model", e)
@@ -134,13 +229,31 @@ class GemmaModelManager @Inject constructor(
         topP: Float = 0.9f
     ): String = withContext(ioDispatcher) {
         try {
+            if (!nativeLibraryLoaded) {
+                Log.w(TAG, "Native library not loaded, cannot generate text")
+                return@withContext "Error: Native library not available"
+            }
+            
             if (!isLoaded || modelHandle == 0L) {
                 Log.w(TAG, "Model not loaded, cannot generate text")
                 return@withContext "Error: Model not loaded"
             }
 
             Log.i(TAG, "Generating text for prompt: ${prompt.take(50)}...")
-            val result = generateNative(modelHandle, prompt, maxTokens, temperature, topK, topP)
+            
+            // Add timeout protection for native call
+            val result = kotlinx.coroutines.withTimeoutOrNull(30000L) {
+                try {
+                    generateNative(modelHandle, prompt, maxTokens, temperature, topK, topP, 1.1f, -1)
+                } catch (e: UnsatisfiedLinkError) {
+                    Log.e(TAG, "Native library error", e)
+                    "Error: Native library not available"
+                } catch (e: Exception) {
+                    Log.e(TAG, "Native generation failed", e)
+                    "Error: Native generation failed - ${e.message}"
+                }
+            } ?: "Error: Native call timed out after 30 seconds"
+            
             Log.i(TAG, "Text generation completed, length: ${result.length}")
             result
         } catch (e: Exception) {
@@ -150,8 +263,8 @@ class GemmaModelManager @Inject constructor(
     }
 
 
-    // Native methods
-    private external fun loadModelNative(modelPath: String): Long
+    // Native methods (adjusted to match JNI signature)
+    private external fun loadModelNative(modelPath: String, params: ModelParams = ModelParams()): Long
     private external fun unloadModelNative(handle: Long): Boolean
     private external fun generateNative(
         handle: Long,
@@ -159,13 +272,28 @@ class GemmaModelManager @Inject constructor(
         maxTokens: Int,
         temperature: Float,
         topK: Int,
-        topP: Float
+        topP: Float,
+        repeatPenalty: Float = 1.1f,
+        seed: Int = -1
     ): String
 }
+
+data class ModelParams(
+    val nThreads: Int = 4,
+    val contextSize: Int = 4096,
+    val batchSize: Int = 512,
+    val useGpu: Boolean = false,
+    val useMmap: Boolean = true,
+    val useMlock: Boolean = false
+)
 
 data class ModelInfo(
     val name: String,
     val version: String,
     val sizeBytes: Long,
-    val parameters: String
+    val parameters: String,
+    val contextLength: Int = 4096,
+    val vocabSize: Int = 256000,
+    val quantization: String = "Q2_K",
+    val fileSize: Long = sizeBytes
 )

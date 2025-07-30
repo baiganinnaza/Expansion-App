@@ -1,7 +1,7 @@
-package com.example.expansionapp.ai.agent
+package com.expansion.ai.agent
 
-import com.example.expansionapp.ai.agent.ActionExecutor
-import com.example.expansionapp.ai.prompts.SystemPrompts
+import com.expansion.ai.agent.ActionExecutor
+import com.expansion.ai.prompts.SystemPrompts
 import com.expansion.data.ai.LLMInference
 import com.expansion.domain.models.AIResponse
 import com.expansion.domain.models.UserRequest

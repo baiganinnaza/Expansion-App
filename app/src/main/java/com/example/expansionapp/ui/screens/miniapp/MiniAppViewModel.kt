@@ -2,7 +2,7 @@ package com.expansion.ui.screens.miniapp
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-// import com.example.expansionapp.domain.models.MiniApp
+import com.expansion.domain.models.MiniApp
 // import com.expansion.domain.repositories.MiniAppRepository
 // import com.expansion.domain.usecases.LoadMiniAppUseCase
 // import dagger.hilt.android.lifecycle.HiltViewModel
@@ -20,19 +20,38 @@ class MiniAppViewModel : ViewModel() {
 
     private val _isLoading = MutableStateFlow(true)
     val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
+    
+    // Store loaded mini apps
+    private val miniApps = mutableMapOf<String, MiniApp>()
 
     fun loadMiniApp(appId: String) {
         viewModelScope.launch {
             _isLoading.value = true
             try {
-                // Placeholder implementation
-                _miniAppName.value = "Sample App: $appId"
+                // Create a placeholder MiniApp for the given appId
+                val miniApp = MiniApp(
+                    id = appId,
+                    name = "Sample App: $appId",
+                    description = "This is a generated mini-app",
+                    type = "utility",
+                    components = emptyList(),
+                    createdAt = System.currentTimeMillis(),
+                    lastModified = System.currentTimeMillis()
+                )
+                
+                // Store the mini app
+                miniApps[appId] = miniApp
+                _miniAppName.value = miniApp.name
             } catch (e: Exception) {
                 // Handle error
             } finally {
                 _isLoading.value = false
             }
         }
+    }
+    
+    fun getMiniApp(appId: String): MiniApp? {
+        return miniApps[appId]
     }
 
     fun exportApp() {

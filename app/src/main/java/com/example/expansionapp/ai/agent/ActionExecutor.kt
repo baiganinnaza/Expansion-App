@@ -1,11 +1,11 @@
-package com.example.expansionapp.ai.agent
+package com.expansion.ai.agent
 
-import com.example.expansionapp.ai.generators.CodeGenerator
-import com.example.expansionapp.ai.generators.UIGenerator
-import com.example.expansionapp.ai.generators.TemplateGenerator
-import com.example.expansionapp.ai.agent.ClassifiedIntent
-import com.example.expansionapp.ai.agent.IntentType
-import com.example.expansionapp.domain.models.MiniApp
+import com.expansion.ai.generators.CodeGenerator
+import com.expansion.ai.generators.UIGenerator
+import com.expansion.ai.generators.TemplateGenerator
+import com.expansion.ai.agent.ClassifiedIntent
+import com.expansion.ai.agent.IntentType
+import com.expansion.domain.models.MiniApp
 import com.google.gson.Gson
 import javax.inject.Inject
 import javax.inject.Singleton

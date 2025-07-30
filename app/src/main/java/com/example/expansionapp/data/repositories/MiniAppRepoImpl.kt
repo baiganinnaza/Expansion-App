@@ -5,12 +5,12 @@ import com.expansion.data.local.database.dao.MiniAppDao
 import com.expansion.data.local.database.entities.MiniAppEntity
 import com.expansion.data.local.database.entities.ComponentEntity
 import com.expansion.data.local.filemanager.LocalFileManager
-import com.example.expansionapp.domain.models.MiniApp
-import com.example.expansionapp.domain.models.UIComponent
+import com.expansion.domain.models.MiniApp
+import com.expansion.domain.models.UIComponent
 import com.expansion.domain.repositories.MiniAppRepository
 // import com.expansion.core.di.IoDispatcher
 import kotlinx.coroutines.Dispatchers
-import com.example.expansionapp.domain.models.ComponentType
+import com.expansion.domain.models.ComponentType
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map

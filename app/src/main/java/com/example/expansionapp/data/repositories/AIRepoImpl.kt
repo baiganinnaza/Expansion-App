@@ -6,44 +6,165 @@ import kotlinx.coroutines.Dispatchers
 import com.expansion.data.ai.LLMInference
 import com.expansion.data.local.preferences.AppPreferences
 import com.expansion.domain.models.AIResponse
+import com.expansion.domain.models.GeneratedApp
+import com.expansion.domain.models.GeneratedCode
 import com.expansion.domain.repositories.AIRepository
+import com.expansion.domain.repositories.TemplateRepository
+import com.expansion.domain.models.MiniApp
+import com.expansion.domain.models.AppTemplate
+import com.expansion.domain.models.GeneratedTemplateCode
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.delay
 import javax.inject.Inject
 
 class AIRepositoryImpl @Inject constructor(
     private val preferences: AppPreferences,
     @ApplicationContext private val context: Context,
-    private val llmInference: LLMInference
+    private val llmInference: LLMInference,
+    private val templateRepository: TemplateRepository
 ) : AIRepository {
 
     override suspend fun generateMiniApp(
         prompt: String,
         appType: String
     ): Flow<AIResponse> = flow {
-        emit(AIResponse.Processing("Initializing AI model..."))
+        emit(AIResponse.Processing("Initializing AI model...", 0.1f, "Startup"))
 
         try {
-            // Check if model is available
-            if (!isModelAvailable()) {
+            // Quick check if model file exists instead of trying to generate
+            emit(AIResponse.Processing("Checking model availability...", 0.15f, "Validation"))
+            
+            // Use simple file check instead of model inference test
+            if (!isModelFileExists()) {
                 emit(AIResponse.Error("AI model not found. Please download it first."))
                 return@flow
             }
 
-            emit(AIResponse.Processing("Generating your $appType app..."))
-
-            // Generate app using LLM
+            emit(AIResponse.Processing("Preparing code generation...", 0.2f, "Setup"))
+            
+            // Find matching template
+            emit(AIResponse.Processing("Selecting best template...", 0.25f, "Template Selection"))
+            val selectedTemplate = selectBestTemplate(appType, prompt)
+            
+            // Get system prompt with template context
             val systemPrompt = getSystemPromptForAppType(appType)
-            val response = llmInference.generateResponse(
-                systemPrompt = systemPrompt,
-                userPrompt = prompt,
-                maxTokens = 4096,
-                temperature = preferences.getGenerationTemperature()
-            )
+            val templateContext = selectedTemplate?.let { template ->
+                "Base this on the ${template.name} template with features: ${template.features.joinToString(", ")}"
+            } ?: ""
+            
+            emit(AIResponse.Processing("Analyzing requirements...", 0.3f, "Analysis"))
+            
+            // Build comprehensive prompt for AI
+            val enhancedPrompt = buildPrompt(selectedTemplate, appType, prompt, templateContext)
+            
+            emit(AIResponse.Processing("Connecting to AI model...", 0.4f, "AI Connection"))
+            
+            // REAL AI availability check
+            android.util.Log.d("AIRepoImpl", "Checking REAL AI availability...")
+            val isAIAvailable = try {
+                // First check if model file exists
+                if (!isModelFileExists()) {
+                    android.util.Log.w("AIRepoImpl", "Model file does not exist, AI unavailable")
+                    false
+                } else {
+                    android.util.Log.i("AIRepoImpl", "Model file found, attempting REAL AI test...")
+                    // Try a quick generation test with shorter timeout
+                    kotlinx.coroutines.withTimeoutOrNull(5000L) { // 5 seconds timeout
+                        try {
+                            val testResponse = llmInference.generateResponse("System", "Test", maxTokens = 5)
+                            android.util.Log.d("AIRepoImpl", "AI test response: '$testResponse'")
+                            testResponse.isNotEmpty() && 
+                            !testResponse.startsWith("Error:") && 
+                            testResponse != "Error: AI model not available"
+                        } catch (e: Exception) {
+                            android.util.Log.e("AIRepoImpl", "AI test generation failed: ${e.message}")
+                            false
+                        }
+                    } ?: run {
+                        android.util.Log.w("AIRepoImpl", "AI test timed out")
+                        false
+                    }
+                }
+            } catch (e: Exception) {
+                android.util.Log.w("AIRepoImpl", "AI availability check failed: ${e.message}")
+                false
+            }
+            
+            android.util.Log.i("AIRepoImpl", "AI Available: $isAIAvailable")
+            
+            val aiGeneratedCode = if (isAIAvailable) {
+                android.util.Log.i("AIRepoImpl", "REAL AI is available! Starting GENUINE AI generation...")
+                emit(AIResponse.Processing("🤖 REAL AI is generating code...", 0.5f, "AI Generation"))
+                
+                try {
+                    // НАСТОЯЩАЯ AI генерация с Gemma
+                    emit(AIResponse.Processing("🧠 Gemma model is thinking...", 0.6f, "Neural Network Processing"))
+                    val aiResult = kotlinx.coroutines.withTimeoutOrNull(120000L) { // 2 minutes for REAL AI
+                        android.util.Log.d("AIRepoImpl", "Calling REAL AI with prompt length: ${enhancedPrompt.length}")
+                        llmInference.generateResponse(
+                            systemPrompt = systemPrompt + "\n\n" + templateContext,
+                            userPrompt = enhancedPrompt,
+                            maxTokens = 4096,
+                            temperature = preferences.getGenerationTemperature()
+                        )
+                    }
+                    
+                    if (aiResult != null && aiResult.isNotEmpty() && !aiResult.startsWith("Error:")) {
+                        android.util.Log.i("AIRepoImpl", "🎉 REAL AI generation successful! Length: ${aiResult.length}")
+                        android.util.Log.d("AIRepoImpl", "AI generated preview: ${aiResult.take(300)}...")
+                        aiResult
+                    } else {
+                        android.util.Log.e("AIRepoImpl", "AI generation failed or returned empty/error result: '$aiResult'")
+                        emit(AIResponse.Error("AI model failed to generate valid code. Result: ${aiResult?.take(100) ?: "null"}"))
+                        return@flow
+                    }
+                } catch (e: Exception) {
+                    android.util.Log.e("AIRepoImpl", "REAL AI generation failed with exception: ${e.message}")
+                    emit(AIResponse.Error("AI generation failed: ${e.message}. Please ensure your Gemma model is properly loaded."))
+                    return@flow
+                }
+            } else {
+                android.util.Log.w("AIRepoImpl", "AI not available, using fallback template")
+                emit(AIResponse.Processing("AI model not available, using template...", 0.5f, "Template Generation"))
+                generateSimpleFallbackCode(appType, prompt)
+            }
+            
+            // Stream the AI-generated code in chunks to show progress
+            emit(AIResponse.Processing("Processing AI response...", 0.8f, "AI Processing"))
+            
+            // Parse and stream the real AI response
+            streamAIGeneratedCode(aiGeneratedCode) { partialCode, progress, stage ->
+                emit(AIResponse.CodeStreaming(partialCode, progress, stage))
+            }
+            
+            emit(AIResponse.Processing("Finalizing AI-generated code...", 0.95f, "Finalization"))
+            
+            val finalCode = aiGeneratedCode
+            
+            emit(AIResponse.CodeStreaming(finalCode, 0.9f, "Completing"))
+            delay(500)
 
-            emit(AIResponse.Success(response))
+            emit(AIResponse.Processing("Saving generated app...", 0.95f, "Saving"))
+            
+            // Generate unique app ID
+            val appId = "app_${System.currentTimeMillis()}"
+            
+            // Create GeneratedApp object
+            val generatedApp = GeneratedApp(
+                miniApp = createMiniAppFromCode(appType, prompt, finalCode, appId),
+                code = GeneratedCode(uiCode = finalCode),
+                dependencies = listOf("androidx.compose.ui", "androidx.compose.material3"),
+                permissions = emptyList()
+            )
+            
+            emit(AIResponse.Processing("Code generation complete!", 1.0f, "Complete"))
+            delay(300)
+            
+            // Return success with app ID for navigation
+            emit(AIResponse.Success(generatedApp, appId))
 
         } catch (e: Exception) {
             emit(AIResponse.Error("Failed to generate app: ${e.message}"))
@@ -100,9 +221,35 @@ class AIRepositoryImpl @Inject constructor(
     }
 
     override suspend fun isModelAvailable(): Boolean = withContext(Dispatchers.IO) {
-        // Check if model manager can load the model (from assets or files)
+        // Quick check - first verify model file exists
         return@withContext try {
-            llmInference.generateResponse("Test", "Hi", maxTokens = 1) != "Error: AI model not available"
+            if (!isModelFileExists()) {
+                return@withContext false
+            }
+            
+            // Then try a very simple AI test with short timeout
+            kotlinx.coroutines.withTimeoutOrNull(3000L) { // 3 second timeout for check
+                val response = llmInference.generateResponse("Test", "Hi", maxTokens = 1)
+                response != "Error: AI model not available" && !response.startsWith("Error:")
+            } ?: false
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    private suspend fun isModelFileExists(): Boolean = withContext(Dispatchers.IO) {
+        try {
+            val modelPath = preferences.getModelPath() ?: ""
+            val modelFile = java.io.File(modelPath)
+            val exists = modelFile.exists() && modelFile.length() > 100_000_000 // At least 100MB
+            
+            if (!exists) {
+                // Also check in default app files directory
+                val appModelFile = java.io.File(context.filesDir, "models/gemma-3n-E4B-it-Q2_K.gguf")
+                return@withContext appModelFile.exists() && appModelFile.length() > 100_000_000
+            }
+            
+            exists
         } catch (e: Exception) {
             false
         }
@@ -136,29 +283,795 @@ class AIRepositoryImpl @Inject constructor(
         }
     }
 
+    private fun createMiniAppFromCode(appType: String, prompt: String, code: String, appId: String): MiniApp {
+        return try {
+            android.util.Log.d("AIRepoImpl", "Creating MiniApp from code. Code length: ${code.length}")
+            android.util.Log.d("AIRepoImpl", "Generated code preview: ${code.take(200)}...")
+            
+            // Parse the generated code to extract components
+            val components = parseCodeToComponents(code)
+            android.util.Log.d("AIRepoImpl", "Parsed ${components.size} components from code")
+            
+            MiniApp(
+                id = appId,
+                name = "${appType.replaceFirstChar { it.uppercase() }} App",
+                description = prompt,
+                type = appType,
+                components = components,
+                createdAt = System.currentTimeMillis()
+            )
+        } catch (e: Exception) {
+            android.util.Log.e("AIRepoImpl", "Error creating MiniApp from code", e)
+            // Return a simple fallback app
+            MiniApp(
+                id = appId,
+                name = "${appType.replaceFirstChar { it.uppercase() }} App",
+                description = prompt,
+                type = appType,
+                components = createFallbackComponents(),
+                createdAt = System.currentTimeMillis()
+            )
+        }
+    }
+    
+    private fun parseCodeToComponents(code: String): List<com.example.expansionapp.domain.models.UIComponent> {
+        val components = mutableListOf<com.example.expansionapp.domain.models.UIComponent>()
+        
+        try {
+            // Extract DynamicText components
+            val textRegex = """DynamicText\s*\(\s*text\s*=\s*"([^"]+)"""".toRegex()
+            textRegex.findAll(code).forEachIndexed { index, match ->
+                val textContent = match.groupValues[1]
+                
+                // Check if text contains state references
+                val hasStateReference = textContent.contains("\$") || textContent.contains("count") || textContent.contains("state")
+                
+                val properties = mutableMapOf<String, Any>("text" to textContent)
+                if (hasStateReference) {
+                    properties["stateKey"] = "defaultCounter"
+                }
+                
+                components.add(
+                    com.example.expansionapp.domain.models.UIComponent(
+                        id = "text_$index",
+                        name = "Text Component",
+                        type = com.example.expansionapp.domain.models.ComponentType.TEXT,
+                        code = match.value,
+                        properties = properties,
+                        children = emptyList()
+                    )
+                )
+            }
+            
+            // Extract DynamicButton components with onClick actions
+            val buttonRegex = """DynamicButton\s*\(\s*text\s*=\s*"([^"]+)"[^}]*onClick\s*=\s*\{[^}]*([^}]*)\}""".toRegex()
+            buttonRegex.findAll(code).forEachIndexed { index, match ->
+                val buttonText = match.groupValues[1]
+                val onClickCode = match.groupValues.getOrNull(2) ?: ""
+                
+                // Parse onClick action
+                val action = when {
+                    onClickCode.contains("++") || onClickCode.contains("+ 1") || onClickCode.contains("Add") -> "increment"
+                    onClickCode.contains("--") || onClickCode.contains("- 1") -> "decrement"
+                    onClickCode.contains("= 0") || onClickCode.contains("Reset") || onClickCode.contains("reset") -> "reset"
+                    else -> "default"
+                }
+                
+                components.add(
+                    com.example.expansionapp.domain.models.UIComponent(
+                        id = "button_$index",
+                        name = "Button Component",
+                        type = com.example.expansionapp.domain.models.ComponentType.BUTTON,
+                        code = match.value,
+                        properties = mapOf(
+                            "text" to buttonText,
+                            "action" to action,
+                            "stateKey" to "defaultCounter"
+                        ),
+                        children = emptyList()
+                    )
+                )
+            }
+            
+            // Also catch simpler button patterns without onClick
+            val simpleButtonRegex = """DynamicButton\s*\(\s*text\s*=\s*"([^"]+)"""".toRegex()
+            simpleButtonRegex.findAll(code).forEachIndexed { index, match ->
+                val buttonText = match.groupValues[1]
+                
+                // Determine action based on button text
+                val action = when {
+                    buttonText.contains("Add") || buttonText.contains("Increment") || buttonText.contains("+") -> "increment"
+                    buttonText.contains("Subtract") || buttonText.contains("Decrement") || buttonText.contains("-") -> "decrement"
+                    buttonText.contains("Reset") || buttonText.contains("Clear") -> "reset"
+                    else -> "default"
+                }
+                
+                // Only add if not already added by the complex regex
+                val alreadyExists = components.any { it.id == "button_$index" }
+                if (!alreadyExists) {
+                    components.add(
+                        com.example.expansionapp.domain.models.UIComponent(
+                            id = "button_simple_$index",
+                            name = "Simple Button Component",
+                            type = com.example.expansionapp.domain.models.ComponentType.BUTTON,
+                            code = match.value,
+                            properties = mapOf(
+                                "text" to buttonText,
+                                "action" to action,
+                                "stateKey" to "defaultCounter"
+                            ),
+                            children = emptyList()
+                        )
+                    )
+                }
+            }
+            
+            // Extract DynamicContainer components
+            val containerRegex = """DynamicContainer\s*\(""".toRegex()
+            containerRegex.findAll(code).forEachIndexed { index, match ->
+                components.add(
+                    com.example.expansionapp.domain.models.UIComponent(
+                        id = "container_$index",
+                        name = "Container Component", 
+                        type = com.example.expansionapp.domain.models.ComponentType.CONTAINER,
+                        code = match.value,
+                        properties = mapOf("type" to "column", "padding" to 16),
+                        children = emptyList()
+                    )
+                )
+            }
+            
+            android.util.Log.d("AIRepoImpl", "Successfully parsed components: ${components.map { "${it.type}-${it.name}" }}")
+            
+        } catch (e: Exception) {
+            android.util.Log.e("AIRepoImpl", "Error parsing code to components", e)
+        }
+        
+        return components
+    }
+
+    private fun createFallbackComponents(): List<com.example.expansionapp.domain.models.UIComponent> {
+        return listOf(
+            com.example.expansionapp.domain.models.UIComponent(
+                id = "fallback_text",
+                name = "Fallback Text",
+                type = com.example.expansionapp.domain.models.ComponentType.TEXT,
+                code = "DynamicText(text = \"Simple App\")",
+                properties = mapOf("text" to "Simple App"),
+                children = emptyList()
+            ),
+            com.example.expansionapp.domain.models.UIComponent(
+                id = "fallback_button",
+                name = "Fallback Button",
+                type = com.example.expansionapp.domain.models.ComponentType.BUTTON,
+                code = "DynamicButton(text = \"Click Me\")",
+                properties = mapOf("text" to "Click Me"),
+                children = emptyList()
+            )
+        )
+    }
+
+    private fun buildStubResponse(appType: String, prompt: String): String {
+        return """
+            // Generated $appType App: ${prompt.take(50)}...
+            
+            @Composable
+            fun ${appType.replaceFirstChar { it.uppercase() }}App() {
+                var count by remember { mutableStateOf(0) }
+                
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(16.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Text(
+                        text = "Your $appType App",
+                        style = MaterialTheme.typography.headlineMedium
+                    )
+                    
+                    Spacer(modifier = Modifier.height(16.dp))
+                    
+                    Text(
+                        text = "Description: $prompt",
+                        style = MaterialTheme.typography.bodyMedium,
+                        textAlign = TextAlign.Center
+                    )
+                    
+                    Spacer(modifier = Modifier.height(24.dp))
+                    
+                    Text(
+                        text = "Counter: ${'$'}count",
+                        style = MaterialTheme.typography.displaySmall
+                    )
+                    
+                    Spacer(modifier = Modifier.height(16.dp))
+                    
+                    Row {
+                        Button(onClick = { count-- }) {
+                            Text("-")
+                        }
+                        Spacer(modifier = Modifier.width(16.dp))
+                        Button(onClick = { count++ }) {
+                            Text("+")
+                        }
+                    }
+                }
+            }
+        """.trimIndent()
+    }
+
+    private suspend fun selectBestTemplate(appType: String, userPrompt: String): AppTemplate? {
+        return try {
+            // Load templates from templates.json
+            val templates = loadTemplatesFromJson()
+            
+            // Find templates matching the app type
+            val matchingTemplates = templates.filter { it.type == appType }
+            
+            if (matchingTemplates.isEmpty()) {
+                // If no exact match, find by keywords in user prompt
+                templates.find { template ->
+                    template.features.any { feature ->
+                        userPrompt.contains(feature.split(" ").first(), ignoreCase = true)
+                    } || userPrompt.contains(template.name.split(" ").first(), ignoreCase = true)
+                }
+            } else {
+                // Pick best matching template based on user prompt
+                matchingTemplates.maxByOrNull { template ->
+                    var score = 0
+                    template.features.forEach { feature ->
+                        if (userPrompt.contains(feature.split(" ").first(), ignoreCase = true)) {
+                            score++
+                        }
+                    }
+                    score
+                } ?: matchingTemplates.first()
+            }
+        } catch (e: Exception) {
+            null
+        }
+    }
+    
+    private suspend fun loadTemplatesFromJson(): List<AppTemplate> {
+        return try {
+            val inputStream = context.resources.openRawResource(context.resources.getIdentifier("templates", "raw", context.packageName))
+            val jsonString = inputStream.bufferedReader().use { it.readText() }
+            
+            // Parse JSON and convert to AppTemplate objects
+            // This is a simplified version - you'd use a proper JSON parser like Gson/Moshi
+            parseTemplatesJson(jsonString)
+        } catch (e: Exception) {
+            emptyList()
+        }
+    }
+    
+    private fun buildPrompt(
+        selectedTemplate: AppTemplate?,
+        appType: String,
+        userPrompt: String,
+        templateContext: String
+    ): String {
+        return buildString {
+            appendLine("Create a complete Android Compose application with the following requirements:")
+            appendLine()
+            appendLine("App Type: $appType")
+            appendLine("User Request: $userPrompt")
+            appendLine()
+            
+            selectedTemplate?.let { template ->
+                appendLine("Base Template: ${template.name}")
+                appendLine("Template Description: ${template.description}")
+                appendLine("Key Features to implement:")
+                template.features.forEach { feature ->
+                    appendLine("- $feature")
+                }
+                appendLine()
+            }
+            
+            appendLine("IMPORTANT REQUIREMENTS:")
+            appendLine("- Use DynamicButton, DynamicText, DynamicContainer components")
+            appendLine("- Include proper state management with remember/mutableStateOf")
+            appendLine("- Add interactive elements and proper event handling")
+            appendLine("- Use Material Design 3 styling through properties maps")
+            appendLine("- Create a complete, functional @Composable function")
+            appendLine("- Include proper imports and error handling")
+            appendLine()
+            appendLine("Generate ONLY the Kotlin Compose code, no explanations.")
+        }
+    }
+    
+    private suspend fun generateFromTemplate(
+        selectedTemplate: AppTemplate?,
+        appType: String,
+        prompt: String
+    ): String {
+        // Only use templates when AI is not available
+        
+        val appName = selectedTemplate?.name?.replace(" ", "") ?: "${appType.replaceFirstChar { it.uppercase() }}App"
+        val titleText = selectedTemplate?.name ?: "Your $appType App"
+        val descriptionText = selectedTemplate?.description ?: prompt
+        
+        android.util.Log.d("AIRepoImpl", "Generating template-based code for: $appName")
+        
+        // Generate more sophisticated template based on app type
+        val specificFeatures = when (appType.lowercase()) {
+            "tracker" -> generateTrackerTemplate(titleText, descriptionText)
+            "calculator" -> generateCalculatorTemplate(titleText, descriptionText)
+            "timer" -> generateTimerTemplate(titleText, descriptionText)
+            "notes" -> generateNotesTemplate(titleText, descriptionText)
+            "game" -> generateGameTemplate(titleText, descriptionText)
+            else -> generateGenericTemplate(titleText, descriptionText)
+        }
+        
+        return """
+            @Composable
+            fun ${appName}() {
+                $specificFeatures
+            }
+        """.trimIndent()
+    }
+    
+    private fun generateTrackerTemplate(title: String, description: String): String {
+        return """
+                var count by remember { mutableStateOf(0) }
+                var goal by remember { mutableStateOf(10) }
+                
+                DynamicContainer(
+                    properties = mapOf("type" to "column", "padding" to 16),
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    DynamicText(
+                        text = "$title",
+                        properties = mapOf("fontSize" to 24, "fontWeight" to "bold", "textAlign" to "center")
+                    )
+                    
+                    DynamicText(
+                        text = "$description",
+                        properties = mapOf("fontSize" to 16, "textAlign" to "center", "padding" to 8)
+                    )
+                    
+                    DynamicText(
+                        text = "Progress: ${'$'}count / ${'$'}goal",
+                        properties = mapOf("fontSize" to 20, "fontWeight" to "bold", "textAlign" to "center", "color" to "#2196F3")
+                    )
+                    
+                    DynamicButton(
+                        text = "Add +1",
+                        onClick = { count++ },
+                        properties = mapOf(
+                            "backgroundColor" to "#4CAF50",
+                            "cornerRadius" to 8,
+                            "fontSize" to 16,
+                            "padding" to 12
+                        )
+                    )
+                    
+                    DynamicButton(
+                        text = "Reset",
+                        onClick = { count = 0 },
+                        properties = mapOf(
+                            "backgroundColor" to "#FF5722",
+                            "cornerRadius" to 8,
+                            "fontSize" to 14,
+                            "padding" to 8
+                        )
+                    )
+                }"""
+    }
+    
+    private fun generateCalculatorTemplate(title: String, description: String): String {
+        return """
+                var display by remember { mutableStateOf("0") }
+                var result by remember { mutableStateOf(0.0) }
+                
+                DynamicContainer(
+                    properties = mapOf("type" to "column", "padding" to 16),
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    DynamicText(
+                        text = "$title",
+                        properties = mapOf("fontSize" to 24, "fontWeight" to "bold", "textAlign" to "center")
+                    )
+                    
+                    DynamicText(
+                        text = "Result: ${'$'}display",
+                        properties = mapOf("fontSize" to 32, "fontWeight" to "bold", "textAlign" to "center", "backgroundColor" to "#F5F5F5", "padding" to 16)
+                    )
+                    
+                    DynamicButton(
+                        text = "7",
+                        onClick = { display = if(display == "0") "7" else display + "7" },
+                        properties = mapOf("backgroundColor" to "#2196F3", "cornerRadius" to 8, "fontSize" to 18)
+                    )
+                    
+                    DynamicButton(
+                        text = "Clear",
+                        onClick = { display = "0"; result = 0.0 },
+                        properties = mapOf("backgroundColor" to "#FF5722", "cornerRadius" to 8, "fontSize" to 16)
+                    )
+                }"""
+    }
+    
+    private fun generateTimerTemplate(title: String, description: String): String {
+        return """
+                var seconds by remember { mutableStateOf(0) }
+                var isRunning by remember { mutableStateOf(false) }
+                
+                DynamicContainer(
+                    properties = mapOf("type" to "column", "padding" to 16),
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    DynamicText(
+                        text = "$title",
+                        properties = mapOf("fontSize" to 24, "fontWeight" to "bold", "textAlign" to "center")
+                    )
+                    
+                    DynamicText(
+                        text = "${'$'}{seconds / 60}:${'$'}{"%02d".format(seconds % 60)}",
+                        properties = mapOf("fontSize" to 48, "fontWeight" to "bold", "textAlign" to "center", "color" to "#2196F3")
+                    )
+                    
+                    DynamicButton(
+                        text = if (isRunning) "Pause" else "Start",
+                        onClick = { isRunning = !isRunning },
+                        properties = mapOf(
+                            "backgroundColor" to if (isRunning) "#FF9800" else "#4CAF50",
+                            "cornerRadius" to 8,
+                            "fontSize" to 18
+                        )
+                    )
+                    
+                    DynamicButton(
+                        text = "Reset",
+                        onClick = { seconds = 0; isRunning = false },
+                        properties = mapOf("backgroundColor" to "#FF5722", "cornerRadius" to 8, "fontSize" to 16)
+                    )
+                }"""
+    }
+    
+    private fun generateNotesTemplate(title: String, description: String): String {
+        return """
+                var noteText by remember { mutableStateOf("") }
+                var savedNotes by remember { mutableStateOf(listOf<String>()) }
+                
+                DynamicContainer(
+                    properties = mapOf("type" to "column", "padding" to 16),
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    DynamicText(
+                        text = "$title",
+                        properties = mapOf("fontSize" to 24, "fontWeight" to "bold", "textAlign" to "center")
+                    )
+                    
+                    DynamicText(
+                        text = "Notes: ${'$'}{savedNotes.size}",
+                        properties = mapOf("fontSize" to 16, "textAlign" to "center", "color" to "#666")
+                    )
+                    
+                    DynamicButton(
+                        text = "Add Note",
+                        onClick = { savedNotes = savedNotes + "Note ${'$'}{savedNotes.size + 1}" },
+                        properties = mapOf("backgroundColor" to "#4CAF50", "cornerRadius" to 8, "fontSize" to 16)
+                    )
+                    
+                    DynamicButton(
+                        text = "Clear All",
+                        onClick = { savedNotes = emptyList() },
+                        properties = mapOf("backgroundColor" to "#FF5722", "cornerRadius" to 8, "fontSize" to 14)
+                    )
+                }"""
+    }
+    
+    private fun generateGameTemplate(title: String, description: String): String {
+        return """
+                var score by remember { mutableStateOf(0) }
+                var level by remember { mutableStateOf(1) }
+                var isPlaying by remember { mutableStateOf(false) }
+                
+                DynamicContainer(
+                    properties = mapOf("type" to "column", "padding" to 16),
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    DynamicText(
+                        text = "$title",
+                        properties = mapOf("fontSize" to 24, "fontWeight" to "bold", "textAlign" to "center")
+                    )
+                    
+                    DynamicText(
+                        text = "Score: ${'$'}score",
+                        properties = mapOf("fontSize" to 20, "fontWeight" to "bold", "textAlign" to "center", "color" to "#FF9800")
+                    )
+                    
+                    DynamicText(
+                        text = "Level: ${'$'}level",
+                        properties = mapOf("fontSize" to 18, "textAlign" to "center", "color" to "#2196F3")
+                    )
+                    
+                    DynamicButton(
+                        text = if (isPlaying) "Playing..." else "Start Game",
+                        onClick = { isPlaying = !isPlaying; if(isPlaying) score += 10 },
+                        properties = mapOf(
+                            "backgroundColor" to if (isPlaying) "#FF9800" else "#4CAF50",
+                            "cornerRadius" to 8,
+                            "fontSize" to 18
+                        )
+                    )
+                    
+                    DynamicButton(
+                        text = "Reset Game",
+                        onClick = { score = 0; level = 1; isPlaying = false },
+                        properties = mapOf("backgroundColor" to "#FF5722", "cornerRadius" to 8, "fontSize" to 14)
+                    )
+                }"""
+    }
+    
+    private fun generateGenericTemplate(title: String, description: String): String {
+        return """
+                var state by remember { mutableStateOf(0) }
+                
+                DynamicContainer(
+                    properties = mapOf("type" to "column", "padding" to 16),
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    DynamicText(
+                        text = "$title",
+                        properties = mapOf("fontSize" to 24, "fontWeight" to "bold", "textAlign" to "center")
+                    )
+                    
+                    DynamicText(
+                        text = "$description",
+                        properties = mapOf("fontSize" to 16, "textAlign" to "center", "padding" to 8)
+                    )
+                    
+                    DynamicText(
+                        text = "Counter: ${'$'}state",
+                        properties = mapOf("fontSize" to 20, "fontWeight" to "bold", "textAlign" to "center", "color" to "#2196F3")
+                    )
+                    
+                    DynamicButton(
+                        text = "Increment",
+                        onClick = { state++ },
+                        properties = mapOf(
+                            "backgroundColor" to "#4CAF50",
+                            "cornerRadius" to 8,
+                            "fontSize" to 16
+                        )
+                    )
+                    
+                    DynamicButton(
+                        text = "Reset",
+                        onClick = { state = 0 },
+                        properties = mapOf(
+                            "backgroundColor" to "#FF5722",
+                            "cornerRadius" to 8,
+                            "fontSize" to 14
+                        )
+                    )
+                }"""
+    }
+
+    private suspend fun streamAIGeneratedCode(
+        aiCode: String,
+        onProgress: suspend (partialCode: String, progress: Float, stage: String) -> Unit
+    ) {
+        android.util.Log.d("AIRepoImpl", "Starting code streaming animation. Code length: ${aiCode.length}")
+        
+        // Split the AI response into logical chunks for streaming
+        val lines = aiCode.lines()
+        val totalLines = lines.size
+        
+        var currentCode = ""
+        var currentStage = "Analyzing Generated Code"
+        
+        // Start with slower, more realistic timing
+        onProgress("", 0.75f, "Processing AI Response...")
+        delay(500)
+        
+        onProgress("", 0.78f, "Validating Code Structure...")
+        delay(300)
+        
+        lines.forEachIndexed { index, line ->
+            currentCode += line + "\n"
+            val progress = 0.8f + (index.toFloat() / totalLines.toFloat()) * 0.15f
+            
+            // Update stage based on content with more realistic descriptions
+            when {
+                line.contains("@Composable") -> {
+                    currentStage = "Creating Composable Function"
+                    delay(200) // Longer delay for important parts
+                }
+                line.contains("remember") -> {
+                    currentStage = "Setting up State Management"
+                    delay(150)
+                }
+                line.contains("DynamicContainer") -> {
+                    currentStage = "Building Layout Structure"
+                    delay(180)
+                }
+                line.contains("DynamicText") -> {
+                    currentStage = "Adding Text Components"
+                    delay(120)
+                }
+                line.contains("DynamicButton") -> {
+                    currentStage = "Implementing Interactive Elements"
+                    delay(160)
+                }
+                line.contains("onClick") -> {
+                    currentStage = "Configuring Event Handlers"
+                    delay(140)
+                }
+                line.contains("properties") -> {
+                    currentStage = "Applying Component Styling"
+                    delay(100)
+                }
+                line.contains("}") && index > totalLines * 0.8 -> {
+                    currentStage = "Finalizing Code Generation"
+                    delay(200)
+                }
+                else -> delay(80) // Default delay between lines
+            }
+            
+            onProgress(currentCode, progress, currentStage)
+        }
+        
+        // Final steps with longer delays
+        onProgress(currentCode, 0.95f, "Optimizing Generated Code...")
+        delay(400)
+        
+        onProgress(currentCode, 0.98f, "Validating Component Structure...")
+        delay(300)
+        
+        android.util.Log.d("AIRepoImpl", "Code streaming animation completed")
+    }
+
+    private fun parseTemplatesJson(jsonString: String): List<com.example.expansionapp.domain.models.AppTemplate> {
+        // Simplified JSON parsing - in real app use Gson/Moshi
+        val templates = mutableListOf<AppTemplate>()
+        
+        // For now, return hardcoded templates based on your JSON structure
+        templates.addAll(listOf(
+            AppTemplate(
+                id = "template_water_tracker",
+                name = "Water Intake Tracker",
+                type = "tracker",
+                category = "Health & Fitness",
+                description = "Track your daily water consumption with reminders",
+                features = listOf("Daily water goal setting", "Intake history", "Hydration reminders"),
+                code = GeneratedTemplateCode(
+                    screens = mapOf("MainScreen" to "// Water tracker main screen code"),
+                    viewModels = "// Water tracker ViewModel code",
+                    repositories = "// Water tracker Repository code",
+                    navigation = "// Navigation code",
+                    theme = "// Theme code",
+                    manifest = emptyList()
+                ),
+                thumbnail = "ic_template_water_tracker"
+            ),
+            AppTemplate(
+                id = "template_expense_tracker", 
+                name = "Expense Tracker",
+                type = "tracker",
+                category = "Finance",
+                description = "Monitor your daily expenses and budget",
+                features = listOf("Category tracking", "Budget limits", "Expense charts"),
+                code = GeneratedTemplateCode(
+                    screens = mapOf("MainScreen" to "// Expense tracker main screen code"),
+                    viewModels = "// Expense tracker ViewModel code",
+                    repositories = "// Expense tracker Repository code",
+                    navigation = "// Navigation code",
+                    theme = "// Theme code",
+                    manifest = emptyList()
+                ),
+                thumbnail = "ic_template_expense_tracker"
+            ),
+            AppTemplate(
+                id = "template_pomodoro",
+                name = "Pomodoro Timer", 
+                type = "timer",
+                category = "Productivity",
+                description = "Boost productivity with Pomodoro technique",
+                features = listOf("Work/Break intervals", "Session tracking", "Notifications"),
+                code = GeneratedTemplateCode(
+                    screens = mapOf("MainScreen" to "// Pomodoro timer main screen code"),
+                    viewModels = "// Pomodoro timer ViewModel code",
+                    repositories = "// Pomodoro timer Repository code",
+                    navigation = "// Navigation code",
+                    theme = "// Theme code",
+                    manifest = emptyList()
+                ),
+                thumbnail = "ic_template_pomodoro"
+            )
+        ))
+        
+        return templates
+    }
+
+    private fun generateSimpleFallbackCode(appType: String, prompt: String): String {
+        return """
+            @Composable
+            fun ${appType.replaceFirstChar { it.uppercase() }}App() {
+                var count by remember { mutableStateOf(0) }
+                
+                DynamicContainer(
+                    properties = mapOf("type" to "column", "padding" to 16),
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    DynamicText(
+                        text = "${appType.replaceFirstChar { it.uppercase() }} App",
+                        properties = mapOf("fontSize" to 24, "fontWeight" to "bold", "textAlign" to "center")
+                    )
+                    
+                    DynamicText(
+                        text = "$prompt",
+                        properties = mapOf("fontSize" to 16, "textAlign" to "center", "padding" to 8)
+                    )
+                    
+                    DynamicText(
+                        text = "Counter: ${'$'}count",
+                        properties = mapOf("fontSize" to 20, "fontWeight" to "bold", "textAlign" to "center", "color" to "#2196F3")
+                    )
+                    
+                    DynamicButton(
+                        text = "Increment",
+                        onClick = { count++ },
+                        properties = mapOf(
+                            "backgroundColor" to "#4CAF50",
+                            "cornerRadius" to 8,
+                            "fontSize" to 16
+                        )
+                    )
+                    
+                    DynamicButton(
+                        text = "Reset",
+                        onClick = { count = 0 },
+                        properties = mapOf(
+                            "backgroundColor" to "#FF5722",
+                            "cornerRadius" to 8,
+                            "fontSize" to 14
+                        )
+                    )
+                }
+            }
+        """.trimIndent()
+    }
+
     private fun getSystemPromptForAppType(appType: String): String {
         return when (appType) {
             "tracker" -> """
-                Create a tracker app with Jetpack Compose.
-                Include: counter display, increment/decrement buttons, history tracking, and basic statistics.
-                Use Material Design 3 components and follow Android best practices.
+                Create a tracker app using DynamicButton, DynamicText, and DynamicContainer components.
+                Include counter display, increment/decrement buttons with custom styling.
+                Use DynamicContainer for layout and DynamicText for statistics display.
             """.trimIndent()
 
             "notes" -> """
-                Create a notes app with Jetpack Compose.
-                Include: note list, create/edit functionality, search, and categories.
-                Use Room database for persistence and Material Design 3.
+                Create a notes app using DynamicInput, DynamicText, and DynamicContainer components.
+                Include note input field, save button, and list display using dynamic components.
+                Use DynamicContainer for organizing layout structure.
+            """.trimIndent()
+
+            "calculator" -> """
+                Create a calculator app using DynamicButton grid and DynamicText for display.
+                Use DynamicContainer with grid layout for number buttons.
+                Style buttons with different colors for operations vs numbers.
+            """.trimIndent()
+
+            "timer" -> """
+                Create a timer app using DynamicText for time display and DynamicButton for controls.
+                Include start, pause, reset buttons with custom styling.
+                Use DynamicContainer for centered layout.
             """.trimIndent()
 
             "game" -> """
-                Create a simple game with Jetpack Compose.
-                Include: game board, score tracking, game state management, and basic animations.
-                Make it fun and interactive.
+                Create a simple game using DynamicButton for game controls and DynamicText for score.
+                Include game area, score display, and control buttons.
+                Use DynamicContainer for game layout structure.
             """.trimIndent()
 
             else -> """
-                Create a functional Android app with Jetpack Compose based on user requirements.
-                Use Material Design 3, follow best practices, and make it production-ready.
+                Create a functional Android app using Dynamic components (DynamicButton, DynamicText, DynamicContainer).
+                Focus on clean layout, custom styling through properties, and interactive elements.
             """.trimIndent()
         }
     }

@@ -25,7 +25,7 @@ import androidx.compose.ui.unit.sp
 
 @Composable
 fun DynamicChart(
-    data: List<ChartData>,
+    data: List<*>,
     properties: Map<String, Any> = emptyMap(),
     modifier: Modifier = Modifier
 ) {
@@ -47,11 +47,24 @@ fun DynamicChart(
                 .fillMaxSize()
                 .padding(16.dp)
         ) {
+            // Convert data to ChartData format safely
+            val chartData = data.mapNotNull { item ->
+                when (item) {
+                    is ChartData -> item
+                    is Map<*, *> -> {
+                        val label = item["label"] as? String ?: "Unknown"
+                        val value = (item["value"] as? Number)?.toFloat() ?: 0f
+                        ChartData(label, value)
+                    }
+                    else -> null
+                }
+            }
+            
             when (chartType) {
-                "bar" -> BarChart(data, chartColor, showLabels, showGrid)
-                "line" -> LineChart(data, chartColor, showLabels, showGrid)
-                "pie" -> PieChart(data, showLabels)
-                else -> BarChart(data, chartColor, showLabels, showGrid)
+                "bar" -> BarChart(chartData, chartColor, showLabels, showGrid)
+                "line" -> LineChart(chartData, chartColor, showLabels, showGrid)
+                "pie" -> PieChart(chartData, showLabels)
+                else -> BarChart(chartData, chartColor, showLabels, showGrid)
             }
         }
     }

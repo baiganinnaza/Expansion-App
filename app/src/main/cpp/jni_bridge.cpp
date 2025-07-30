@@ -84,7 +84,7 @@ Java_com_expansion_data_ai_GemmaModelManager_loadModelNative(
     jlong handle = g_next_handle++;
     g_models[handle] = std::move(wrapper);
 
-    LOGD("Model loaded with handle: %ld", handle);
+    LOGD("Model loaded with handle: %lld", (long long)handle);
     return handle;
 }
 
@@ -104,7 +104,7 @@ Java_com_expansion_data_ai_GemmaModelManager_generateNative(
 
     auto it = g_models.find(handle);
     if (it == g_models.end()) {
-        LOGE("Invalid model handle: %ld", handle);
+        LOGE("Invalid model handle: %lld", (long long)handle);
         return env->NewStringUTF("");
     }
 
@@ -140,7 +140,7 @@ jobject callback) {
 
 auto it = g_models.find(handle);
 if (it == g_models.end()) {
-LOGE("Invalid model handle: %ld", handle);
+LOGE("Invalid model handle: %lld", (long long)handle);
 return;
 }
 
@@ -187,9 +187,9 @@ env->DeleteGlobalRef(globalCallback);
 env->DeleteLocalRef(callbackClass);
 }
 
-// Release model native method
-JNIEXPORT void JNICALL
-Java_com_expansion_data_ai_GemmaModelManager_releaseModelNative(
+// Unload model native method
+JNIEXPORT jboolean JNICALL
+Java_com_expansion_data_ai_GemmaModelManager_unloadModelNative(
         JNIEnv* /* env */,
 jobject /* this */,
 jlong handle) {
@@ -197,7 +197,11 @@ jlong handle) {
 auto it = g_models.find(handle);
 if (it != g_models.end()) {
 g_models.erase(it);
-LOGD("Model released with handle: %ld", handle);
+LOGD("Model unloaded with handle: %lld", (long long)handle);
+return JNI_TRUE;
+} else {
+LOGE("Invalid handle for unload: %lld", (long long)handle);
+return JNI_FALSE;
 }
 }
 
@@ -210,7 +214,7 @@ JNIEXPORT jobject JNICALL
 
 auto it = g_models.find(handle);
 if (it == g_models.end()) {
-LOGE("Invalid model handle: %ld", handle);
+LOGE("Invalid model handle: %lld", (long long)handle);
 return nullptr;
 }
 

@@ -18,7 +18,11 @@
       "Bash(emulator:*)",
       "Bash($ANDROID_HOME/emulator/emulator:*)",
       "Bash(mkdir:*)",
-      "Bash(taskkill:*)"
+      "Bash(taskkill:*)",
+      "Bash(where adb)",
+      "Bash(.gradlew build)",
+      "Bash(where:*)",
+      "Bash(rg:*)"
     ],
     "deny": []
   }

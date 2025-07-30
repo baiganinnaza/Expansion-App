@@ -1,4 +1,4 @@
-package com.example.expansionapp.domain.models
+package com.expansion.domain.models
 
 data class UIComponent(
     val id: String = System.currentTimeMillis().toString(),

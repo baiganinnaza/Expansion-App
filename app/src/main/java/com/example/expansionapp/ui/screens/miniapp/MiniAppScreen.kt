@@ -23,18 +23,23 @@ fun MiniAppScreen(
     var showEditMenu by remember { mutableStateOf(false) }
 
     LaunchedEffect(appId) {
-        // Mock loading
+        // Load the generated app
         isLoading = true
-        kotlinx.coroutines.delay(1000)
-        miniApp = com.example.expansionapp.domain.models.MiniApp(
-            id = appId,
-            name = "Sample App",
-            description = "This is a sample mini-app",
-            type = "utility",
-            components = emptyList(),
-            createdAt = System.currentTimeMillis(),
-            lastModified = System.currentTimeMillis()
-        )
+        try {
+            viewModel.loadMiniApp(appId)
+            miniApp = viewModel.getMiniApp(appId)
+        } catch (e: Exception) {
+            // Fallback to mock data
+            miniApp = com.example.expansionapp.domain.models.MiniApp(
+                id = appId,
+                name = "Sample App",
+                description = "This is a sample mini-app",
+                type = "utility",
+                components = emptyList(),
+                createdAt = System.currentTimeMillis(),
+                lastModified = System.currentTimeMillis()
+            )
+        }
         isLoading = false
     }
 

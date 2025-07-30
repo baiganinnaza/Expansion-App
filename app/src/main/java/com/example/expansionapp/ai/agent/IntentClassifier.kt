@@ -1,6 +1,6 @@
-package com.example.expansionapp.ai.agent
+package com.expansion.ai.agent
 
-import com.example.expansionapp.ai.prompts.SystemPrompts
+import com.expansion.ai.prompts.SystemPrompts
 import com.expansion.data.ai.LLMInference
 import com.google.gson.Gson
 import com.google.gson.JsonSyntaxException
