@@ -1,18 +1,19 @@
-package com.expansion.data.repositories
+package com.example.expansionapp.data.repositories
 
 import android.content.Context
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
-import com.expansion.data.ai.LLMInference
-import com.expansion.data.local.preferences.AppPreferences
-import com.expansion.domain.models.AIResponse
-import com.expansion.domain.models.GeneratedApp
-import com.expansion.domain.models.GeneratedCode
-import com.expansion.domain.repositories.AIRepository
-import com.expansion.domain.repositories.TemplateRepository
-import com.expansion.domain.models.MiniApp
-import com.expansion.domain.models.AppTemplate
-import com.expansion.domain.models.GeneratedTemplateCode
+import com.example.expansionapp.data.ai.LLMInference
+import com.example.expansionapp.data.ai.ModelDownloader
+import com.example.expansionapp.data.local.preferences.AppPreferences
+import com.example.expansionapp.domain.models.AIResponse
+import com.example.expansionapp.domain.models.GeneratedApp
+import com.example.expansionapp.domain.models.GeneratedCode
+import com.example.expansionapp.domain.repositories.AIRepository
+import com.example.expansionapp.domain.repositories.TemplateRepository
+import com.example.expansionapp.domain.models.MiniApp
+import com.example.expansionapp.domain.models.AppTemplate
+import com.example.expansionapp.domain.models.GeneratedTemplateCode
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
@@ -23,8 +24,9 @@ import javax.inject.Inject
 class AIRepositoryImpl @Inject constructor(
     private val preferences: AppPreferences,
     @ApplicationContext private val context: Context,
+    private val templateRepository: TemplateRepository,
     private val llmInference: LLMInference,
-    private val templateRepository: TemplateRepository
+    private val modelDownloader: ModelDownloader
 ) : AIRepository {
 
     override suspend fun generateMiniApp(
@@ -34,19 +36,38 @@ class AIRepositoryImpl @Inject constructor(
         emit(AIResponse.Processing("Initializing AI model...", 0.1f, "Startup"))
 
         try {
-            // Quick check if model file exists instead of trying to generate
-            emit(AIResponse.Processing("Checking model availability...", 0.15f, "Validation"))
+            // Check if model file exists and attempt download if needed
+            emit(AIResponse.Processing("Checking AI model availability...", 0.15f, "Validation"))
             
-            // Use simple file check instead of model inference test
-            if (!isModelFileExists()) {
-                emit(AIResponse.Error("AI model not found. Please download it first."))
-                return@flow
+            val modelExists = isModelFileExists()
+            if (!modelExists) {
+                android.util.Log.i("AIRepoImpl", "Model file not found, attempting download...")
+                emit(AIResponse.Processing("AI model not found, attempting download...", 0.2f, "Download"))
+                
+                // Try to download the model
+                try {
+                    val downloadSuccess = withContext(Dispatchers.IO) {
+                        // Use the injected model downloader
+                        modelDownloader.downloadModelIfNeeded()
+                    }
+                    
+                    if (!downloadSuccess) {
+                        emit(AIResponse.Error("Failed to download AI model. Please check your internet connection and try again."))
+                        return@flow
+                    }
+                    
+                    emit(AIResponse.Processing("AI model downloaded successfully!", 0.3f, "Download Complete"))
+                } catch (e: Exception) {
+                    android.util.Log.e("AIRepoImpl", "Model download failed", e)
+                    emit(AIResponse.Error("Model download failed: ${e.message}"))
+                    return@flow
+                }
             }
 
-            emit(AIResponse.Processing("Preparing code generation...", 0.2f, "Setup"))
+            emit(AIResponse.Processing("Preparing code generation...", 0.35f, "Setup"))
             
             // Find matching template
-            emit(AIResponse.Processing("Selecting best template...", 0.25f, "Template Selection"))
+            emit(AIResponse.Processing("Selecting best template...", 0.4f, "Template Selection"))
             val selectedTemplate = selectBestTemplate(appType, prompt)
             
             // Get system prompt with template context
@@ -60,80 +81,64 @@ class AIRepositoryImpl @Inject constructor(
             // Build comprehensive prompt for AI
             val enhancedPrompt = buildPrompt(selectedTemplate, appType, prompt, templateContext)
             
-            emit(AIResponse.Processing("Connecting to AI model...", 0.4f, "AI Connection"))
+            emit(AIResponse.Processing("Connecting to AI model...", 0.45f, "AI Connection"))
             
-            // REAL AI availability check
-            android.util.Log.d("AIRepoImpl", "Checking REAL AI availability...")
-            val isAIAvailable = try {
-                // First check if model file exists
-                if (!isModelFileExists()) {
-                    android.util.Log.w("AIRepoImpl", "Model file does not exist, AI unavailable")
-                    false
-                } else {
-                    android.util.Log.i("AIRepoImpl", "Model file found, attempting REAL AI test...")
-                    // Try a quick generation test with shorter timeout
-                    kotlinx.coroutines.withTimeoutOrNull(5000L) { // 5 seconds timeout
-                        try {
-                            val testResponse = llmInference.generateResponse("System", "Test", maxTokens = 5)
-                            android.util.Log.d("AIRepoImpl", "AI test response: '$testResponse'")
-                            testResponse.isNotEmpty() && 
-                            !testResponse.startsWith("Error:") && 
-                            testResponse != "Error: AI model not available"
-                        } catch (e: Exception) {
-                            android.util.Log.e("AIRepoImpl", "AI test generation failed: ${e.message}")
-                            false
-                        }
-                    } ?: run {
-                        android.util.Log.w("AIRepoImpl", "AI test timed out")
-                        false
-                    }
-                }
-            } catch (e: Exception) {
-                android.util.Log.w("AIRepoImpl", "AI availability check failed: ${e.message}")
-                false
-            }
+            // Check real AI availability
+            android.util.Log.d("AIRepoImpl", "Checking real AI availability...")
+            val isAIAvailable = isModelAvailable()
             
             android.util.Log.i("AIRepoImpl", "AI Available: $isAIAvailable")
             
-            val aiGeneratedCode = if (isAIAvailable) {
-                android.util.Log.i("AIRepoImpl", "REAL AI is available! Starting GENUINE AI generation...")
-                emit(AIResponse.Processing("🤖 REAL AI is generating code...", 0.5f, "AI Generation"))
+            if (!isAIAvailable) {
+                val errorMessage = getModelNotAvailableMessage()
+                emit(AIResponse.Error(errorMessage))
+                return@flow
+            }
+            
+            emit(AIResponse.Processing("🤖 Real AI system ready! Starting code generation...", 0.5f, "AI Ready"))
+            
+            val aiGeneratedCode = try {
+                android.util.Log.i("AIRepoImpl", "Starting REAL AI code generation...")
+                emit(AIResponse.Processing("🧠 AI analyzing your request...", 0.55f, "AI Generation"))
                 
-                try {
-                    // НАСТОЯЩАЯ AI генерация с Gemma
-                    emit(AIResponse.Processing("🧠 Gemma model is thinking...", 0.6f, "Neural Network Processing"))
-                    val aiResult = kotlinx.coroutines.withTimeoutOrNull(120000L) { // 2 minutes for REAL AI
-                        android.util.Log.d("AIRepoImpl", "Calling REAL AI with prompt length: ${enhancedPrompt.length}")
-                        llmInference.generateResponse(
-                            systemPrompt = systemPrompt + "\n\n" + templateContext,
-                            userPrompt = enhancedPrompt,
-                            maxTokens = 4096,
-                            temperature = preferences.getGenerationTemperature()
-                        )
-                    }
-                    
-                    if (aiResult != null && aiResult.isNotEmpty() && !aiResult.startsWith("Error:")) {
-                        android.util.Log.i("AIRepoImpl", "🎉 REAL AI generation successful! Length: ${aiResult.length}")
-                        android.util.Log.d("AIRepoImpl", "AI generated preview: ${aiResult.take(300)}...")
-                        aiResult
-                    } else {
-                        android.util.Log.e("AIRepoImpl", "AI generation failed or returned empty/error result: '$aiResult'")
-                        emit(AIResponse.Error("AI model failed to generate valid code. Result: ${aiResult?.take(100) ?: "null"}"))
-                        return@flow
-                    }
-                } catch (e: Exception) {
-                    android.util.Log.e("AIRepoImpl", "REAL AI generation failed with exception: ${e.message}")
-                    emit(AIResponse.Error("AI generation failed: ${e.message}. Please ensure your Gemma model is properly loaded."))
+                emit(AIResponse.Processing("🧠 Loading AI model...", 0.6f, "Model Loading"))
+                
+                // Generate real AI response with progress updates
+                val systemPrompt = getSystemPromptForAppType(appType)
+                
+                emit(AIResponse.Processing("🤖 AI analyzing requirements...", 0.65f, "Analysis"))
+                
+                // Add small delay to show progress
+                delay(1000)
+                
+                emit(AIResponse.Processing("⚙️ AI generating code structure...", 0.7f, "Code Generation"))
+                
+                val aiResult = llmInference.generateResponse(
+                    systemPrompt = systemPrompt,
+                    userPrompt = enhancedPrompt, // Full enhanced prompt as user input
+                    maxTokens = preferences.getMaxTokens(),
+                    temperature = preferences.getGenerationTemperature()
+                )
+                
+                emit(AIResponse.Processing("✨ AI finalizing components...", 0.8f, "Finalization"))
+                
+                if (aiResult.isNotEmpty() && !aiResult.startsWith("Error:")) {
+                    android.util.Log.i("AIRepoImpl", "🎉 REAL AI generation successful! Length: ${aiResult.length}")
+                    android.util.Log.d("AIRepoImpl", "AI generated preview: ${aiResult.take(300)}...")
+                    aiResult
+                } else {
+                    android.util.Log.e("AIRepoImpl", "Real AI generation failed: '$aiResult'")
+                    emit(AIResponse.Error("Real AI generation failed: ${aiResult}"))
                     return@flow
                 }
-            } else {
-                android.util.Log.w("AIRepoImpl", "AI not available, using fallback template")
-                emit(AIResponse.Processing("AI model not available, using template...", 0.5f, "Template Generation"))
-                generateSimpleFallbackCode(appType, prompt)
+            } catch (e: Exception) {
+                android.util.Log.e("AIRepoImpl", "Real AI generation failed with exception: ${e.message}")
+                emit(AIResponse.Error("Real AI generation failed: ${e.message}"))
+                return@flow
             }
             
             // Stream the AI-generated code in chunks to show progress
-            emit(AIResponse.Processing("Processing AI response...", 0.8f, "AI Processing"))
+            emit(AIResponse.Processing("Processing AI response...", 0.85f, "AI Processing"))
             
             // Parse and stream the real AI response
             streamAIGeneratedCode(aiGeneratedCode) { partialCode, progress, stage ->
@@ -176,63 +181,103 @@ class AIRepositoryImpl @Inject constructor(
         modifications: String
     ): AIResponse = withContext(Dispatchers.IO) {
         try {
+            if (!isModelAvailable()) {
+                return@withContext AIResponse.Error("AI model not available. Cannot customize UI without real AI model.")
+            }
+            
             val systemPrompt = """
-                You are a UI customization expert. Modify the given Compose UI code based on user requirements.
-                Keep the code functional and follow Material Design principles.
-                Only modify what is requested, keep everything else the same.
+                You are an expert Android Compose developer. Modify the given component code based on user requirements.
+                Keep using DynamicButton, DynamicText, and DynamicContainer components.
+                Return only the modified Kotlin Compose code, no explanations.
             """.trimIndent()
-
+            
             val userPrompt = """
-                Original code:
+                Modify this component:
                 ```kotlin
                 $componentCode
                 ```
                 
-                Modifications requested: $modifications
+                Requirements: $modifications
             """.trimIndent()
-
-            val response = llmInference.generateResponse(
+            
+            val result = llmInference.generateResponse(
                 systemPrompt = systemPrompt,
                 userPrompt = userPrompt,
-                temperature = 0.5f // Lower temperature for more precise modifications
+                temperature = 0.3f // Lower temperature for code modifications
             )
-
-            AIResponse.Success(response)
-
+            
+            if (result.startsWith("Error:")) {
+                AIResponse.Error("Real AI customization failed: $result")
+            } else {
+                AIResponse.Success(GeneratedApp(
+                    miniApp = createMiniAppFromCode("custom", modifications, result, "custom_${System.currentTimeMillis()}"),
+                    code = GeneratedCode(uiCode = result),
+                    dependencies = listOf("androidx.compose.ui", "androidx.compose.material3"),
+                    permissions = emptyList()
+                ))
+            }
         } catch (e: Exception) {
-            AIResponse.Error("Failed to customize UI: ${e.message}")
+            AIResponse.Error("Failed to customize UI with real AI: ${e.message}")
         }
     }
 
     override suspend fun explainCode(code: String): AIResponse = withContext(Dispatchers.IO) {
         try {
-            val response = llmInference.generateResponse(
-                systemPrompt = "Explain this Android/Kotlin code in simple terms. Focus on what it does and how it works.",
-                userPrompt = code,
-                maxTokens = 1024,
-                temperature = 0.5f
+            if (!isModelAvailable()) {
+                return@withContext AIResponse.Error("AI model not available. Cannot explain code without real AI model.")
+            }
+            
+            val systemPrompt = """
+                You are an expert Android Compose developer. Analyze and explain the given code.
+                Focus on what the code does, how components work together, and any patterns used.
+                Be clear and educational in your explanation.
+            """.trimIndent()
+            
+            val userPrompt = """
+                Explain this Android Compose code:
+                ```kotlin
+                $code
+                ```
+            """.trimIndent()
+            
+            val result = llmInference.generateResponse(
+                systemPrompt = systemPrompt,
+                userPrompt = userPrompt,
+                temperature = 0.3f
             )
-
-            AIResponse.Success(response)
-
+            
+            if (result.startsWith("Error:")) {
+                AIResponse.Error("Real AI code explanation failed: $result")
+            } else {
+                // For code explanation, we return the explanation as a simple text response
+                AIResponse.Success(GeneratedApp(
+                    miniApp = createMiniAppFromCode("explanation", result, code, "explanation_${System.currentTimeMillis()}"),
+                    code = GeneratedCode(uiCode = result), // The explanation as text
+                    dependencies = emptyList(),
+                    permissions = emptyList()
+                ))
+            }
         } catch (e: Exception) {
-            AIResponse.Error("Failed to explain code: ${e.message}")
+            AIResponse.Error("Failed to explain code with real AI: ${e.message}")
         }
     }
 
     override suspend fun isModelAvailable(): Boolean = withContext(Dispatchers.IO) {
-        // Quick check - first verify model file exists
-        return@withContext try {
-            if (!isModelFileExists()) {
-                return@withContext false
-            }
+        try {
+            // Check if model file exists and is valid
+            val fileExists = isModelFileExists()
+            android.util.Log.d("AIRepoImpl", "Model file exists: $fileExists")
             
-            // Then try a very simple AI test with short timeout
-            kotlinx.coroutines.withTimeoutOrNull(3000L) { // 3 second timeout for check
-                val response = llmInference.generateResponse("Test", "Hi", maxTokens = 1)
-                response != "Error: AI model not available" && !response.startsWith("Error:")
-            } ?: false
+            // Also check if native library is loaded  
+            val nativeAvailable = com.example.expansionapp.data.ai.GemmaModelManager.isNativeLibraryAvailable()
+            android.util.Log.d("AIRepoImpl", "Native library available: $nativeAvailable")
+            
+            val available = fileExists && nativeAvailable
+            android.util.Log.i("AIRepoImpl", "Real AI available: $available")
+            
+            available
         } catch (e: Exception) {
+            android.util.Log.e("AIRepoImpl", "Error checking model availability", e)
             false
         }
     }
@@ -1038,41 +1083,91 @@ class AIRepositoryImpl @Inject constructor(
     }
 
     private fun getSystemPromptForAppType(appType: String): String {
-        return when (appType) {
-            "tracker" -> """
-                Create a tracker app using DynamicButton, DynamicText, and DynamicContainer components.
-                Include counter display, increment/decrement buttons with custom styling.
-                Use DynamicContainer for layout and DynamicText for statistics display.
-            """.trimIndent()
-
-            "notes" -> """
-                Create a notes app using DynamicInput, DynamicText, and DynamicContainer components.
-                Include note input field, save button, and list display using dynamic components.
-                Use DynamicContainer for organizing layout structure.
-            """.trimIndent()
-
-            "calculator" -> """
-                Create a calculator app using DynamicButton grid and DynamicText for display.
-                Use DynamicContainer with grid layout for number buttons.
-                Style buttons with different colors for operations vs numbers.
-            """.trimIndent()
-
-            "timer" -> """
-                Create a timer app using DynamicText for time display and DynamicButton for controls.
-                Include start, pause, reset buttons with custom styling.
-                Use DynamicContainer for centered layout.
-            """.trimIndent()
-
-            "game" -> """
-                Create a simple game using DynamicButton for game controls and DynamicText for score.
-                Include game area, score display, and control buttons.
-                Use DynamicContainer for game layout structure.
-            """.trimIndent()
-
-            else -> """
-                Create a functional Android app using Dynamic components (DynamicButton, DynamicText, DynamicContainer).
-                Focus on clean layout, custom styling through properties, and interactive elements.
-            """.trimIndent()
-        }
+        return """
+            You are an expert Android Compose developer specializing in creating functional mobile applications.
+            
+            CRITICAL REQUIREMENTS:
+            1. Generate ONLY valid Kotlin Compose code that uses these EXACT components:
+               - DynamicButton(text: String, onClick: () -> Unit, properties: Map<String, Any>)
+               - DynamicText(text: String, properties: Map<String, Any>)
+               - DynamicContainer(properties: Map<String, Any>, modifier: Modifier, content: @Composable () -> Unit)
+            
+            2. ALWAYS include proper state management using remember { mutableStateOf() }
+            
+            3. Create a complete @Composable function that starts with:
+               @Composable
+               fun ${appType.replaceFirstChar { it.uppercase() }}App() {
+            
+            4. Style components using properties maps with these keys:
+               - "fontSize" (Int: 12, 16, 20, 24, 32)
+               - "fontWeight" ("normal", "bold")
+               - "textAlign" ("left", "center", "right")
+               - "backgroundColor" (hex colors: "#FF5722", "#4CAF50", "#2196F3")
+               - "cornerRadius" (Int: 4, 8, 12, 16)
+               - "padding" (Int: 8, 12, 16, 20)
+               - "color" (text color hex: "#000000", "#FFFFFF")
+            
+            5. For DynamicContainer properties use:
+               - "type" ("column", "row")
+               - "padding" (Int)
+               - "alignment" ("center", "start", "end")
+            
+            6. Generate realistic, functional apps with proper interactivity
+            
+            7. Return ONLY the complete Kotlin code, no explanations or markdown
+            
+            EXAMPLE STRUCTURE:
+            @Composable
+            fun MyApp() {
+                var state by remember { mutableStateOf(initialValue) }
+                
+                DynamicContainer(
+                    properties = mapOf("type" to "column", "padding" to 16),
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    DynamicText(
+                        text = "Title",
+                        properties = mapOf("fontSize" to 24, "fontWeight" to "bold")
+                    )
+                    
+                    DynamicButton(
+                        text = "Action",
+                        onClick = { /* update state */ },
+                        properties = mapOf("backgroundColor" to "#4CAF50")
+                    )
+                }
+            }
+        """.trimIndent()
+    }
+    
+    private suspend fun getModelNotAvailableMessage(): String = withContext(Dispatchers.IO) {
+        val nativeAvailable = com.example.expansionapp.data.ai.GemmaModelManager.isNativeLibraryAvailable()
+        val modelExists = isModelFileExists()
+        val modelPath = preferences.getModelPath() ?: "Not set"
+        
+        return@withContext """
+            🤖 AI model not available!
+            
+            Diagnosis:
+            • Native library (llama_wrapper.so): ${if (nativeAvailable) "✅ Available" else "❌ Missing"}
+            • Model file: ${if (modelExists) "✅ Found" else "❌ Missing"}
+            • Model path: $modelPath
+            
+            ${if (!nativeAvailable) """
+            ⚠️ Native library missing:
+            - Check if C++ code is compiled
+            - Verify CMake configuration
+            - Ensure app/src/main/cpp files exist
+            """ else ""}
+            
+            ${if (!modelExists) """
+            ⚠️ Model file missing:
+            - File should be ~1.5GB in size
+            - Will attempt auto-download on retry
+            - Or place manually in models/ directory
+            """ else ""}
+            
+            Check Android logs for detailed error messages.
+        """.trimIndent()
     }
 }

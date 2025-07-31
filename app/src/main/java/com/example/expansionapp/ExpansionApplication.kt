@@ -1,4 +1,4 @@
-package com.expansion
+package com.example.expansionapp
 
 import android.app.Application
 import dagger.hilt.android.HiltAndroidApp
@@ -20,9 +20,13 @@ class ExpansionApplication : Application() {
         // Initialize app-wide settings
         initializeApp()
 
-        // Check and prepare AI model
+        // Check and prepare AI model in background (non-blocking)
         applicationScope.launch {
-            checkAndPrepareModel()
+            try {
+                checkAndPrepareModel()
+            } catch (e: Exception) {
+                logError("Error in background model preparation", e)
+            }
         }
     }
 
@@ -30,33 +34,37 @@ class ExpansionApplication : Application() {
         // Create necessary directories
         createAppDirectories()
 
-        // Initialize crash reporting (if needed)
+        // Safe crash reporting that doesn't interfere with normal operation
         Thread.setDefaultUncaughtExceptionHandler { thread, exception ->
-            // Log crash details
+            // Log crash details but don't re-throw to prevent crash loops
             logError("Uncaught exception in thread ${thread.name}", exception)
-
-            // Re-throw to let the system handle it
-            throw exception
+            
+            // Let the default handler take care of it
+            Thread.getDefaultUncaughtExceptionHandler()?.uncaughtException(thread, exception)
         }
     }
 
     private fun createAppDirectories() {
-        // Models directory
-        val modelsDir = File(filesDir, "models")
-        if (!modelsDir.exists()) {
-            modelsDir.mkdirs()
-        }
+        try {
+            // Models directory
+            val modelsDir = File(filesDir, "models")
+            if (!modelsDir.exists()) {
+                modelsDir.mkdirs()
+            }
 
-        // Generated apps directory
-        val appsDir = File(filesDir, "generated_apps")
-        if (!appsDir.exists()) {
-            appsDir.mkdirs()
-        }
+            // Generated apps directory
+            val appsDir = File(filesDir, "generated_apps")
+            if (!appsDir.exists()) {
+                appsDir.mkdirs()
+            }
 
-        // Temp directory for processing
-        val tempDir = File(cacheDir, "temp")
-        if (!tempDir.exists()) {
-            tempDir.mkdirs()
+            // Temp directory for processing
+            val tempDir = File(cacheDir, "temp")
+            if (!tempDir.exists()) {
+                tempDir.mkdirs()
+            }
+        } catch (e: Exception) {
+            logError("Error creating app directories", e)
         }
     }
 
@@ -66,84 +74,13 @@ class ExpansionApplication : Application() {
             val modelFile = File(filesDir, "models/gemma-3n-E4B-it-Q2_K.gguf")
             
             if (!modelFile.exists()) {
-                logInfo("Model file not found in filesDir, trying to copy from project root...")
-                
-                try {
-                    // Try to copy from the root models directory
-                    val appDir: File? = File(filesDir.absolutePath).parentFile
-                    val dataDir: File? = appDir?.parentFile
-                    val packageDir: File? = dataDir?.parentFile
-                    
-                    if (packageDir != null) {
-                        val rootModelFile = File(packageDir.absolutePath + "/models/gemma-3n/gemma-3n-E4B-it-Q2_K.gguf")
-                        
-                        if (rootModelFile.exists()) {
-                            logInfo("Found model at: ${rootModelFile.absolutePath}")
-                            copyModelFromRoot(rootModelFile, modelFile)
-                        } else {
-                            logWarning("Model file not found at: ${rootModelFile.absolutePath}")
-                            // Try to copy from assets if included in APK
-                            copyModelFromAssets()
-                        }
-                    } else {
-                        logWarning("Could not determine project root directory")
-                        copyModelFromAssets()
-                    }
-                } catch (e: Exception) {
-                    logError("Error locating model file", e)
-                    copyModelFromAssets()
-                }
-            }
-
-            if (modelFile.exists()) {
-                logInfo("AI model ready: ${modelFile.name}, size: ${modelFile.length()} bytes")
+                logInfo("Model file not found, will use template-based generation")
             } else {
-                logWarning("AI model not found or could not be copied")
+                logInfo("AI model ready: ${modelFile.name}, size: ${modelFile.length()} bytes")
             }
 
         } catch (e: Exception) {
             logError("Error preparing AI model", e)
-        }
-    }
-
-    private suspend fun copyModelFromRoot(sourceFile: File, targetFile: File) {
-        try {
-            targetFile.parentFile?.mkdirs()
-            
-            sourceFile.inputStream().use { input ->
-                targetFile.outputStream().use { output ->
-                    input.copyTo(output)
-                }
-            }
-            
-            logInfo("Model copied from root directory successfully")
-        } catch (e: Exception) {
-            logError("Error copying model from root directory", e)
-        }
-    }
-
-    private suspend fun copyModelFromAssets() {
-        try {
-            val modelAssetPath = "models/gemma-3n-E4B-it-Q2_K.gguf"
-            val targetFile = File(filesDir, modelAssetPath)
-
-            // Check if model exists in assets
-            val assetFiles = assets.list("models") ?: emptyArray()
-            if ("gemma-3n-E4B-it-Q2_K.gguf" in assetFiles) {
-                targetFile.parentFile?.mkdirs()
-
-                assets.open(modelAssetPath).use { input ->
-                    targetFile.outputStream().use { output ->
-                        input.copyTo(output)
-                    }
-                }
-
-                logInfo("Model copied from assets successfully")
-            } else {
-                logWarning("Model not found in assets")
-            }
-        } catch (e: Exception) {
-            logError("Error copying model from assets", e)
         }
     }
 

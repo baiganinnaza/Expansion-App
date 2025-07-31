@@ -1,11 +1,11 @@
-package com.expansion.ai.agent
+package com.example.expansionapp.ai.agent
 
-import com.expansion.ai.generators.CodeGenerator
-import com.expansion.ai.generators.UIGenerator
-import com.expansion.ai.generators.TemplateGenerator
-import com.expansion.ai.agent.ClassifiedIntent
-import com.expansion.ai.agent.IntentType
-import com.expansion.domain.models.MiniApp
+import com.example.expansionapp.ai.generators.CodeGenerator
+import com.example.expansionapp.ai.generators.UIGenerator
+import com.example.expansionapp.ai.generators.TemplateGenerator
+import com.example.expansionapp.ai.agent.ClassifiedIntent
+import com.example.expansionapp.ai.agent.IntentType
+import com.example.expansionapp.domain.models.MiniApp
 import com.google.gson.Gson
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -45,6 +45,8 @@ class ActionExecutor @Inject constructor(
             IntentType.EXPLAIN_CODE -> executeExplainCode(llmResponse)
             IntentType.FIX_ERROR -> executeFixError(llmResponse)
             IntentType.GENERAL_QUERY -> executeGeneralQuery(llmResponse)
+            IntentType.HELP -> executeHelp(llmResponse)
+            IntentType.UNKNOWN -> executeUnknown(llmResponse)
         }
     }
 
@@ -154,8 +156,8 @@ class ActionExecutor @Inject constructor(
                 data = integrationCode,
                 message = "Feature added successfully",
                 generatedCode = GeneratedCode(
-                    uiCode = featureCode.ui,
-                    logicCode = featureCode.logic
+                    uiCode = featureCode.codeSnippet,
+                    logicCode = null
                 )
             )
 
@@ -344,9 +346,20 @@ class ActionExecutor @Inject constructor(
 
     private fun extractFeatureCode(response: String): FeatureCode {
         return FeatureCode(
-            ui = extractCodeBlock(response, "ui", "composable") ?: "",
-            logic = extractCodeBlock(response, "logic", "function")
+            featureName = "Generated Feature",
+            codeSnippet = extractCodeBlock(response, "ui", "composable") ?: "",
+            description = "Auto-generated feature code",
+            dependencies = extractDependencies(response),
+            permissions = extractPermissions(response)
         )
+    }
+
+    private suspend fun executeHelp(llmResponse: String): ActionResult {
+        return ActionResult(success = true, data = llmResponse, message = "Help information provided")
+    }
+
+    private suspend fun executeUnknown(llmResponse: String): ActionResult {
+        return ActionResult(success = true, data = "I'm not sure how to help with that. $llmResponse", message = "Unknown request processed")
     }
 }
 
@@ -366,10 +379,6 @@ private data class CodeBlocks(
     val data: String? = null
 )
 
-data class FeatureCode(
-    val ui: String,
-    val logic: String? = null
-)
 
 // Extension function to extract JSON
 private fun String.extractJson(): String {

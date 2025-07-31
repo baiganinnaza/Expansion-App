@@ -1,4 +1,4 @@
-package com.expansion.domain.models
+package com.example.expansionapp.domain.models
 
 data class AppTemplate(
     val id: String,

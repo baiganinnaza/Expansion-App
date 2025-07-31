@@ -1,4 +1,4 @@
-package com.expansion.domain.repositories
+package com.example.expansionapp.domain.repositories
 
 import com.example.expansionapp.domain.models.MiniApp
 import kotlinx.coroutines.flow.Flow

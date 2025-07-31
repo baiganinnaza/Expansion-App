@@ -1,4 +1,4 @@
-package com.expansion.ui.components.common
+package com.example.expansionapp.ui.components.common
 
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
@@ -17,7 +17,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
-import com.expansion.ui.theme.Orange
+import com.example.expansionapp.ui.theme.Orange
 
 @Composable
 fun LoadingIndicator(

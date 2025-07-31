@@ -1,9 +1,9 @@
-package com.expansion.ui.screens.library
+package com.example.expansionapp.ui.screens.library
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 // import com.example.expansionapp.domain.models.MiniApp
-// import com.expansion.domain.usecases.LoadMiniAppUseCase
+// import com.example.expansionapp.domain.usecases.LoadMiniAppUseCase
 // import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.*

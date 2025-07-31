@@ -1,4 +1,4 @@
-package com.expansion.ui.screens.library
+package com.example.expansionapp.ui.screens.library
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -17,9 +17,9 @@ import androidx.compose.ui.unit.dp
 // import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
-import com.expansion.ui.navigation.navigateBack
-import com.expansion.ui.navigation.navigateToCreation
-import com.expansion.ui.navigation.navigateToMiniApp
+import com.example.expansionapp.ui.navigation.navigateBack
+import com.example.expansionapp.ui.navigation.navigateToCreation
+import com.example.expansionapp.ui.navigation.navigateToMiniApp
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

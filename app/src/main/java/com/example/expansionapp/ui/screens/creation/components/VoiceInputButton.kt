@@ -1,4 +1,4 @@
-package com.expansion.ui.screens.creation.components
+package com.example.expansionapp.ui.screens.creation.components
 
 import android.Manifest
 import android.content.Intent
@@ -13,7 +13,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import com.expansion.ui.theme.Orange
+import com.example.expansionapp.ui.theme.Orange
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.isGranted
 import com.google.accompanist.permissions.rememberPermissionState

@@ -1,16 +1,16 @@
-package com.expansion.data.repositories
+package com.example.expansionapp.data.repositories
 
-import com.expansion.data.local.filemanager.LocalFileManager
+import com.example.expansionapp.data.local.filemanager.LocalFileManager
 import com.example.expansionapp.domain.models.AppTemplate
 import com.example.expansionapp.domain.models.GeneratedTemplateCode
-import com.expansion.domain.repositories.TemplateRepository
+import com.example.expansionapp.domain.repositories.TemplateRepository
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.withContext
 import java.io.File
 import javax.inject.Inject
-// import com.expansion.core.di.IoDispatcher
+// import com.example.expansionapp.core.di.IoDispatcher
 import kotlinx.coroutines.Dispatchers
 
 class TemplateRepositoryImpl @Inject constructor(

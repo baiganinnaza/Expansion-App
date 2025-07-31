@@ -1,4 +1,4 @@
-package com.expansion.ui.screens.creation.components
+package com.example.expansionapp.ui.screens.creation.components
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn

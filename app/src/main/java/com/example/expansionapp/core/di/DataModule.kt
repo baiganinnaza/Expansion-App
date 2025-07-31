@@ -1,19 +1,21 @@
-package com.expansion.core.di
+package com.example.expansionapp.core.di
 
 import android.content.Context
 import androidx.room.Room
-import com.expansion.core.constants.AppConstants
-import com.expansion.data.local.database.ExpansionDatabase
-import com.expansion.data.local.database.dao.ComponentDao
-import com.expansion.data.local.database.dao.MiniAppDao
-import com.expansion.data.local.filemanager.LocalFileManager
-import com.expansion.data.local.preferences.AppPreferences
-import com.expansion.data.repositories.AIRepositoryImpl
-import com.expansion.data.repositories.MiniAppRepositoryImpl
-import com.expansion.data.repositories.TemplateRepositoryImpl
-import com.expansion.domain.repositories.AIRepository
-import com.expansion.domain.repositories.MiniAppRepository
-import com.expansion.domain.repositories.TemplateRepository
+import com.example.expansionapp.core.constants.AppConstants
+import com.example.expansionapp.data.ai.LLMInference
+import com.example.expansionapp.data.ai.ModelDownloader
+import com.example.expansionapp.data.local.database.ExpansionDatabase
+import com.example.expansionapp.data.local.database.dao.ComponentDao
+import com.example.expansionapp.data.local.database.dao.MiniAppDao
+import com.example.expansionapp.data.local.filemanager.LocalFileManager
+import com.example.expansionapp.data.local.preferences.AppPreferences
+import com.example.expansionapp.data.repositories.AIRepositoryImpl
+import com.example.expansionapp.data.repositories.MiniAppRepositoryImpl
+import com.example.expansionapp.data.repositories.TemplateRepositoryImpl
+import com.example.expansionapp.domain.repositories.AIRepository
+import com.example.expansionapp.domain.repositories.MiniAppRepository
+import com.example.expansionapp.domain.repositories.TemplateRepository
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import com.google.gson.Gson
@@ -88,14 +90,16 @@ object DataModule {
     fun provideAIRepository(
         preferences: AppPreferences,
         @ApplicationContext context: Context,
-        llmInference: com.expansion.data.ai.LLMInference,
-        templateRepository: TemplateRepository
+        templateRepository: TemplateRepository,
+        llmInference: LLMInference,
+        modelDownloader: ModelDownloader
     ): AIRepository {
         return AIRepositoryImpl(
             preferences = preferences,
             context = context,
+            templateRepository = templateRepository,
             llmInference = llmInference,
-            templateRepository = templateRepository
+            modelDownloader = modelDownloader
         )
     }
 
@@ -109,9 +113,4 @@ object DataModule {
         )
     }
 
-    @Provides
-    @Singleton
-    fun provideGson(): Gson {
-        return Gson()
-    }
 }

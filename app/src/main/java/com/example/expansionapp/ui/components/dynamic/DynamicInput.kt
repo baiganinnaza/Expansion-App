@@ -1,4 +1,4 @@
-package com.expansion.ui.components.dynamic
+package com.example.expansionapp.ui.components.dynamic
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardOptions

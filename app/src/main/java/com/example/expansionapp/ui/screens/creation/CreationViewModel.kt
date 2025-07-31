@@ -1,11 +1,11 @@
-package com.expansion.ui.screens.creation
+package com.example.expansionapp.ui.screens.creation
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.expansion.domain.models.AIResponse
-import com.expansion.domain.models.GeneratedApp
-import com.expansion.domain.usecases.GenerateMAUC
-import com.expansion.domain.usecases.SaveMAUC
+import com.example.expansionapp.domain.models.AIResponse
+import com.example.expansionapp.domain.models.GeneratedApp
+import com.example.expansionapp.domain.usecases.GenerateMAUC
+import com.example.expansionapp.domain.usecases.SaveMAUC
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow

@@ -1,7 +1,7 @@
-package com.expansion.ai.generators
+package com.example.expansionapp.ai.generators
 
-import com.expansion.domain.models.UIComponent
-import com.expansion.domain.models.ComponentType
+import com.example.expansionapp.domain.models.UIComponent
+import com.example.expansionapp.domain.models.ComponentType
 import javax.inject.Inject
 import javax.inject.Singleton
 

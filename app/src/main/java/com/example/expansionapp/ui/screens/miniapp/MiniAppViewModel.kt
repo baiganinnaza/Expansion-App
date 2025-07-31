@@ -1,10 +1,10 @@
-package com.expansion.ui.screens.miniapp
+package com.example.expansionapp.ui.screens.miniapp
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.expansion.domain.models.MiniApp
-// import com.expansion.domain.repositories.MiniAppRepository
-// import com.expansion.domain.usecases.LoadMiniAppUseCase
+import com.example.expansionapp.domain.models.MiniApp
+// import com.example.expansionapp.domain.repositories.MiniAppRepository
+// import com.example.expansionapp.domain.usecases.LoadMiniAppUseCase
 // import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow

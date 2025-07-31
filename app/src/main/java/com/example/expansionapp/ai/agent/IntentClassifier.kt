@@ -1,34 +1,13 @@
-package com.expansion.ai.agent
+package com.example.expansionapp.ai.agent
 
-import com.expansion.ai.prompts.SystemPrompts
-import com.expansion.data.ai.LLMInference
+import com.example.expansionapp.ai.prompts.SystemPrompts
+import com.example.expansionapp.data.ai.LLMInference
 import com.google.gson.Gson
 import com.google.gson.JsonSyntaxException
 import javax.inject.Singleton
 import javax.inject.Inject as Inject1
 
-enum class IntentType {
-    CREATE_APP,
-    MODIFY_UI,
-    ADD_FEATURE,
-    EXPLAIN_CODE,
-    FIX_ERROR,
-    GENERAL_QUERY
-}
 
-data class ClassifiedIntent(
-    val type: IntentType,
-    val confidence: Float,
-    val entities: IntentEntities,
-    val originalRequest: String
-)
-
-data class IntentEntities(
-    val appType: String? = null,
-    val features: List<String> = emptyList(),
-    val uiElements: List<String> = emptyList(),
-    val modifications: Map<String, String> = emptyMap()
-)
 
 @Singleton
 class IntentClassifier @Inject1 constructor(
@@ -110,8 +89,7 @@ class IntentClassifier @Inject1 constructor(
         return ClassifiedIntent(
             type = bestIntent,
             confidence = confidence,
-            entities = entities,
-            originalRequest = userInput
+            entities = entities
         )
     }
 
@@ -216,8 +194,7 @@ class IntentClassifier @Inject1 constructor(
         return ClassifiedIntent(
             type = IntentType.valueOf(response.intent),
             confidence = response.confidence,
-            entities = response.entities,
-            originalRequest = originalInput
+            entities = response.entities
         )
     }
 }

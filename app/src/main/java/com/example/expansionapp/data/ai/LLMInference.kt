@@ -1,4 +1,4 @@
-package com.expansion.data.ai
+package com.example.expansionapp.data.ai
 
 import android.util.Log
 import kotlinx.coroutines.CoroutineDispatcher

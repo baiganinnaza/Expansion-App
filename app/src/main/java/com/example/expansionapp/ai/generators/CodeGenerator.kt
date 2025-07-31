@@ -1,7 +1,7 @@
-package com.expansion.ai.generators
+package com.example.expansionapp.ai.generators
 
-import com.expansion.ai.agent.FeatureCode
-import com.expansion.domain.models.UIComponent
+import com.example.expansionapp.ai.agent.FeatureCode
+import com.example.expansionapp.domain.models.UIComponent
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow

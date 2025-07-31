@@ -1,4 +1,4 @@
-package com.expansion.ui.components.common
+package com.example.expansionapp.ui.components.common
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -20,9 +20,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import androidx.navigation.compose.currentBackStackEntryAsState
-import com.expansion.ui.navigation.NavigationRoute
-import com.expansion.ui.theme.NavigationDark
-import com.expansion.ui.theme.Orange
+import com.example.expansionapp.ui.navigation.NavigationRoute
+import com.example.expansionapp.ui.theme.NavigationDark
+import com.example.expansionapp.ui.theme.Orange
 
 @Composable
 fun BottomNavigation(

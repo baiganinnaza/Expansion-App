@@ -1,9 +1,9 @@
 // Load Mini App Use Case
 
-package com.expansion.domain.usecases
+package com.example.expansionapp.domain.usecases
 
 import com.example.expansionapp.domain.models.MiniApp
-import com.expansion.domain.repositories.MiniAppRepository
+import com.example.expansionapp.domain.repositories.MiniAppRepository
 import kotlinx.coroutines.flow.Flow
 import javax.inject.Inject
 

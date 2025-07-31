@@ -1,6 +1,6 @@
-package com.expansion.domain.repositories
+package com.example.expansionapp.domain.repositories
 
-import com.expansion.domain.models.AIResponse
+import com.example.expansionapp.domain.models.AIResponse
 import kotlinx.coroutines.flow.Flow
 
 interface AIRepository {

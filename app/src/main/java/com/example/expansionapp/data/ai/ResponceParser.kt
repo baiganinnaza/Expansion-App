@@ -1,4 +1,4 @@
-package com.expansion.data.ai
+package com.example.expansionapp.data.ai
 
 import com.google.gson.Gson
 import com.google.gson.JsonParser

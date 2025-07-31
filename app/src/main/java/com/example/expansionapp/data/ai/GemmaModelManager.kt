@@ -1,4 +1,4 @@
-package com.expansion.data.ai
+package com.example.expansionapp.data.ai
 
 import android.content.Context
 import android.util.Log
@@ -20,9 +20,15 @@ class GemmaModelManager @Inject constructor(
     private var modelHandle: Long = 0L
     private var isLoaded = false
     
-    private val modelFileName = "gemma-3n-E4B-it-Q2_K.gguf"
+    private val modelFileName = "gemma-2-2b-it-Q4_K_M.gguf"
     private val modelPath: String
         get() = modelDownloader.getModelPath()
+        
+    init {
+        Log.i(TAG, "GemmaModelManager initialized")
+        Log.i(TAG, "Native library available: $nativeLibraryLoaded")
+        Log.i(TAG, "Model path: $modelPath")
+    }
 
     companion object {
         private const val TAG = "GemmaModelManager"
@@ -79,7 +85,7 @@ class GemmaModelManager @Inject constructor(
         try {
             // First check if native library is available
             if (!nativeLibraryLoaded) {
-                Log.w(TAG, "Native library not loaded, cannot load model")
+                Log.e(TAG, "Native library not loaded, cannot load model")
                 return@withContext false
             }
             
@@ -93,33 +99,29 @@ class GemmaModelManager @Inject constructor(
                 Log.i(TAG, "Model file not found, checking download...")
                 if (!modelDownloader.isModelDownloaded()) {
                     Log.i(TAG, "Model not downloaded, attempting download...")
-                    // Use shorter timeout for download to avoid blocking app startup
-                    val downloadSuccess = kotlinx.coroutines.withTimeoutOrNull(10000L) {
+                    // Use longer timeout for download to ensure we get the real model
+                    val downloadSuccess = kotlinx.coroutines.withTimeoutOrNull(60000L) {
                         modelDownloader.downloadModelIfNeeded()
                     } ?: false
                     
                     if (!downloadSuccess) {
-                        Log.w(TAG, "Model download failed or timed out")
+                        Log.e(TAG, "Model download failed or timed out")
                         return@withContext false
                     }
                 }
             }
 
-            Log.i(TAG, "Loading model from: $modelPath")
+            Log.i(TAG, "Loading native model from: $modelPath")
             
             // Load model with timeout to prevent hanging
-            val loadResult = kotlinx.coroutines.withTimeoutOrNull(8000L) {
+            val loadResult = kotlinx.coroutines.withTimeoutOrNull(30000L) {
                 try {
-                    if (!nativeLibraryLoaded) {
-                        Log.w(TAG, "Native library check failed during loading")
-                        return@withTimeoutOrNull 0L
-                    }
                     loadModelNative(modelPath, ModelParams())
                 } catch (e: UnsatisfiedLinkError) {
-                    Log.w(TAG, "Native library not available: ${e.message}")
+                    Log.e(TAG, "Native library not available: ${e.message}")
                     0L
                 } catch (e: Exception) {
-                    Log.w(TAG, "Model loading failed: ${e.message}")
+                    Log.e(TAG, "Model loading failed: ${e.message}")
                     0L
                 }
             } ?: 0L
@@ -130,7 +132,7 @@ class GemmaModelManager @Inject constructor(
             if (isLoaded) {
                 Log.i(TAG, "Model loaded successfully with handle: $modelHandle")
             } else {
-                Log.w(TAG, "Failed to load model (handle: $modelHandle)")
+                Log.e(TAG, "Failed to load model (handle: $modelHandle)")
             }
             
             isLoaded
@@ -230,19 +232,22 @@ class GemmaModelManager @Inject constructor(
     ): String = withContext(ioDispatcher) {
         try {
             if (!nativeLibraryLoaded) {
-                Log.w(TAG, "Native library not loaded, cannot generate text")
+                Log.e(TAG, "Native library not loaded, cannot generate text")
                 return@withContext "Error: Native library not available"
             }
             
             if (!isLoaded || modelHandle == 0L) {
-                Log.w(TAG, "Model not loaded, cannot generate text")
-                return@withContext "Error: Model not loaded"
+                Log.e(TAG, "Model not loaded, attempting to load...")
+                if (!loadModel()) {
+                    Log.e(TAG, "Model loading failed")
+                    return@withContext "Error: Model not loaded"
+                }
             }
 
             Log.i(TAG, "Generating text for prompt: ${prompt.take(50)}...")
             
             // Add timeout protection for native call
-            val result = kotlinx.coroutines.withTimeoutOrNull(30000L) {
+            val result = kotlinx.coroutines.withTimeoutOrNull(60000L) {
                 try {
                     generateNative(modelHandle, prompt, maxTokens, temperature, topK, topP, 1.1f, -1)
                 } catch (e: UnsatisfiedLinkError) {
@@ -252,7 +257,7 @@ class GemmaModelManager @Inject constructor(
                     Log.e(TAG, "Native generation failed", e)
                     "Error: Native generation failed - ${e.message}"
                 }
-            } ?: "Error: Native call timed out after 30 seconds"
+            } ?: "Error: Native call timed out after 60 seconds"
             
             Log.i(TAG, "Text generation completed, length: ${result.length}")
             result
@@ -261,6 +266,7 @@ class GemmaModelManager @Inject constructor(
             "Error: ${e.message}"
         }
     }
+
 
 
     // Native methods (adjusted to match JNI signature)

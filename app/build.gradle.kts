@@ -7,11 +7,11 @@ plugins {
 }
 
 android {
-    namespace = "com.expansion"
+    namespace = "com.example.expansionapp"
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.expansion"
+        applicationId = "com.example.expansionapp"
         minSdk = 26
         targetSdk = 34
         versionCode = 1

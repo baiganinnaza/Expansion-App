@@ -1,9 +1,9 @@
 //Save Mini App Use Case
 
-package com.expansion.domain.usecases
+package com.example.expansionapp.domain.usecases
 
 import com.example.expansionapp.domain.models.MiniApp
-import com.expansion.domain.repositories.MiniAppRepository
+import com.example.expansionapp.domain.repositories.MiniAppRepository
 import javax.inject.Inject
 
 class SaveMAUC @Inject constructor(

@@ -1,4 +1,4 @@
-package com.expansion.ui.screens.main
+package com.example.expansionapp.ui.screens.main
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -142,7 +142,7 @@ fun MainScreen(
             val modelStatus by viewModel.modelStatus.collectAsState()
             val downloadProgress by viewModel.downloadProgress.collectAsState()
             
-            if (modelStatus != com.expansion.ui.screens.main.ModelStatus.Ready) {
+            if (modelStatus != com.example.expansionapp.ui.screens.main.ModelStatus.Ready) {
                 ModelDownloadCard(
                     status = modelStatus,
                     progress = downloadProgress,
@@ -310,7 +310,7 @@ private fun RecentAppItem(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ModelDownloadCard(
-    status: com.expansion.ui.screens.main.ModelStatus,
+    status: com.example.expansionapp.ui.screens.main.ModelStatus,
     progress: Float,
     onDownload: () -> Unit,
     modifier: Modifier = Modifier
@@ -320,7 +320,7 @@ private fun ModelDownloadCard(
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
             containerColor = when (status) {
-                com.expansion.ui.screens.main.ModelStatus.Error -> Color(0xFFFFEBEE)
+                com.example.expansionapp.ui.screens.main.ModelStatus.Error -> Color(0xFFFFEBEE)
                 else -> MaterialTheme.colorScheme.primaryContainer
             }
         )
@@ -333,14 +333,14 @@ private fun ModelDownloadCard(
         ) {
             Icon(
                 imageVector = when (status) {
-                    com.expansion.ui.screens.main.ModelStatus.NotDownloaded -> Icons.Default.Download
-                    com.expansion.ui.screens.main.ModelStatus.Downloading -> Icons.Default.CloudDownload
-                    com.expansion.ui.screens.main.ModelStatus.Ready -> Icons.Default.CheckCircle
-                    com.expansion.ui.screens.main.ModelStatus.Error -> Icons.Default.Error
+                    com.example.expansionapp.ui.screens.main.ModelStatus.NotDownloaded -> Icons.Default.Download
+                    com.example.expansionapp.ui.screens.main.ModelStatus.Downloading -> Icons.Default.CloudDownload
+                    com.example.expansionapp.ui.screens.main.ModelStatus.Ready -> Icons.Default.CheckCircle
+                    com.example.expansionapp.ui.screens.main.ModelStatus.Error -> Icons.Default.Error
                 },
                 contentDescription = null,
                 tint = when (status) {
-                    com.expansion.ui.screens.main.ModelStatus.Error -> Color(0xFFD32F2F)
+                    com.example.expansionapp.ui.screens.main.ModelStatus.Error -> Color(0xFFD32F2F)
                     else -> MaterialTheme.colorScheme.onPrimaryContainer
                 },
                 modifier = Modifier.size(48.dp)
@@ -350,10 +350,10 @@ private fun ModelDownloadCard(
             
             Text(
                 text = when (status) {
-                    com.expansion.ui.screens.main.ModelStatus.NotDownloaded -> "AI Model Required"
-                    com.expansion.ui.screens.main.ModelStatus.Downloading -> "Downloading AI Model..."
-                    com.expansion.ui.screens.main.ModelStatus.Ready -> "AI Model Ready"
-                    com.expansion.ui.screens.main.ModelStatus.Error -> "Download Failed"
+                    com.example.expansionapp.ui.screens.main.ModelStatus.NotDownloaded -> "AI Model Required"
+                    com.example.expansionapp.ui.screens.main.ModelStatus.Downloading -> "Downloading AI Model..."
+                    com.example.expansionapp.ui.screens.main.ModelStatus.Ready -> "AI Model Ready"
+                    com.example.expansionapp.ui.screens.main.ModelStatus.Error -> "Download Failed"
                 },
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
@@ -362,10 +362,10 @@ private fun ModelDownloadCard(
             
             Text(
                 text = when (status) {
-                    com.expansion.ui.screens.main.ModelStatus.NotDownloaded -> "Download Gemma 3n model to start creating apps"
-                    com.expansion.ui.screens.main.ModelStatus.Downloading -> "Please wait while the model is being downloaded"
-                    com.expansion.ui.screens.main.ModelStatus.Ready -> "You can now create AI-powered apps"
-                    com.expansion.ui.screens.main.ModelStatus.Error -> "Failed to download model. Please try again"
+                    com.example.expansionapp.ui.screens.main.ModelStatus.NotDownloaded -> "Download Gemma 3n model to start creating apps"
+                    com.example.expansionapp.ui.screens.main.ModelStatus.Downloading -> "Please wait while the model is being downloaded"
+                    com.example.expansionapp.ui.screens.main.ModelStatus.Ready -> "You can now create AI-powered apps"
+                    com.example.expansionapp.ui.screens.main.ModelStatus.Error -> "Failed to download model. Please try again"
                 },
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -373,7 +373,7 @@ private fun ModelDownloadCard(
                 modifier = Modifier.padding(horizontal = 8.dp)
             )
             
-            if (status == com.expansion.ui.screens.main.ModelStatus.Downloading) {
+            if (status == com.example.expansionapp.ui.screens.main.ModelStatus.Downloading) {
                 Spacer(modifier = Modifier.height(16.dp))
                 
                 LinearProgressIndicator(
@@ -394,7 +394,7 @@ private fun ModelDownloadCard(
                 )
             }
             
-            if (status == com.expansion.ui.screens.main.ModelStatus.NotDownloaded || status == com.expansion.ui.screens.main.ModelStatus.Error) {
+            if (status == com.example.expansionapp.ui.screens.main.ModelStatus.NotDownloaded || status == com.example.expansionapp.ui.screens.main.ModelStatus.Error) {
                 Spacer(modifier = Modifier.height(16.dp))
                 
                 Button(

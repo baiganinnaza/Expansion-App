@@ -1,4 +1,4 @@
-package com.expansion.ui.components.sensors
+package com.example.expansionapp.ui.components.sensors
 
 import android.Manifest
 import androidx.camera.core.*
@@ -20,7 +20,7 @@ import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
-import com.expansion.ui.theme.Orange
+import com.example.expansionapp.ui.theme.Orange
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.isGranted
 import com.google.accompanist.permissions.rememberPermissionState

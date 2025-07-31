@@ -1,4 +1,4 @@
-package com.expansion.ui.screens.library
+package com.example.expansionapp.ui.screens.library
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -15,7 +15,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.expansionapp.domain.models.MiniApp
-import com.expansion.ui.theme.Orange
+import com.example.expansionapp.ui.theme.Orange
 import java.text.SimpleDateFormat
 import java.util.*
 

@@ -1,4 +1,4 @@
-package com.expansion.core.di
+package com.example.expansionapp.core.di
 
 // UIModule disabled temporarily for minimal build
 /*

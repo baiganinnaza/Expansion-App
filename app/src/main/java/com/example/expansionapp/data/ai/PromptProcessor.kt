@@ -1,4 +1,4 @@
-package com.expansion.data.ai
+package com.example.expansionapp.data.ai
 
 import javax.inject.Inject
 import javax.inject.Singleton

@@ -1,8 +1,8 @@
-package com.expansion.domain.usecases
+package com.example.expansionapp.domain.usecases
 
 import com.example.expansionapp.ai.agent.SystemAgent
-import com.expansion.domain.models.AIResponse
-import com.expansion.domain.models.UserRequest
+import com.example.expansionapp.domain.models.AIResponse
+import com.example.expansionapp.domain.models.UserRequest
 import kotlinx.coroutines.flow.Flow
 import javax.inject.Inject
 

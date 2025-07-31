@@ -1,6 +1,6 @@
-package com.expansion.domain.models
+package com.example.expansionapp.domain.models
 
-import com.expansion.domain.models.MiniApp
+import com.example.expansionapp.domain.models.MiniApp
 
 sealed class AIResponse {
     data class Processing(

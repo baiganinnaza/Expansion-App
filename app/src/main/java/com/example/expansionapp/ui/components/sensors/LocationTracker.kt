@@ -1,4 +1,4 @@
-package com.expansion.ui.components.sensors
+package com.example.expansionapp.ui.components.sensors
 
 import android.Manifest
 import android.annotation.SuppressLint

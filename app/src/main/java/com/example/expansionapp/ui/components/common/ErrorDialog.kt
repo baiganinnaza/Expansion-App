@@ -1,4 +1,4 @@
-package com.expansion.ui.components.common
+package com.example.expansionapp.ui.components.common
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Error
@@ -7,7 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.expansion.ui.theme.Error as ErrorColor
+import com.example.expansionapp.ui.theme.Error as ErrorColor
 
 @Composable
 fun ErrorDialog(

@@ -1,4 +1,4 @@
-package com.expansion.ui.navigation
+package com.example.expansionapp.ui.navigation
 
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable

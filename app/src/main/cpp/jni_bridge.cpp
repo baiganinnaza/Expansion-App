@@ -42,7 +42,7 @@ ModelParams convertModelParams(JNIEnv* env, jobject params) {
 
 // Convert C++ ModelInfo to Java ModelInfo
 jobject convertModelInfo(JNIEnv* env, const ModelInfo& info) {
-    jclass infoClass = env->FindClass("com/expansion/data/ai/ModelInfo");
+    jclass infoClass = env->FindClass("com/example/expansionapp/data/ai/ModelInfo");
     jmethodID constructor = env->GetMethodID(infoClass, "<init>",
                                              "(Ljava/lang/String;JIILjava/lang/String;J)V");
 
@@ -62,7 +62,7 @@ jobject convertModelInfo(JNIEnv* env, const ModelInfo& info) {
 
 // Load model native method
 JNIEXPORT jlong JNICALL
-Java_com_expansion_data_ai_GemmaModelManager_loadModelNative(
+Java_com_example_expansionapp_data_ai_GemmaModelManager_loadModelNative(
         JNIEnv* env,
         jobject /* this */,
         jstring modelPath,
@@ -90,7 +90,7 @@ Java_com_expansion_data_ai_GemmaModelManager_loadModelNative(
 
 // Generate text native method
 JNIEXPORT jstring JNICALL
-Java_com_expansion_data_ai_GemmaModelManager_generateNative(
+Java_com_example_expansionapp_data_ai_GemmaModelManager_generateNative(
         JNIEnv* env,
         jobject /* this */,
         jlong handle,
@@ -127,7 +127,7 @@ Java_com_expansion_data_ai_GemmaModelManager_generateNative(
 
 // Generate stream native method
 JNIEXPORT void JNICALL
-Java_com_expansion_data_ai_GemmaModelManager_generateStreamNative(
+Java_com_example_expansionapp_data_ai_GemmaModelManager_generateStreamNative(
         JNIEnv* env,
 jobject /* this */,
 jlong handle,
@@ -189,7 +189,7 @@ env->DeleteLocalRef(callbackClass);
 
 // Unload model native method
 JNIEXPORT jboolean JNICALL
-Java_com_expansion_data_ai_GemmaModelManager_unloadModelNative(
+Java_com_example_expansionapp_data_ai_GemmaModelManager_unloadModelNative(
         JNIEnv* /* env */,
 jobject /* this */,
 jlong handle) {
@@ -207,7 +207,7 @@ return JNI_FALSE;
 
 // Get model info native method
 JNIEXPORT jobject JNICALL
-        Java_com_expansion_data_ai_GemmaModelManager_getModelInfoNative(
+        Java_com_example_expansionapp_data_ai_GemmaModelManager_getModelInfoNative(
         JNIEnv* env,
         jobject /* this */,
         jlong handle) {

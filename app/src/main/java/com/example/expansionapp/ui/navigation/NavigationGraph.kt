@@ -1,4 +1,4 @@
-package com.expansion.ui.navigation
+package com.example.expansionapp.ui.navigation
 
 import androidx.compose.runtime.Composable
 import androidx.navigation.NavHostController
@@ -6,10 +6,10 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
-import com.expansion.ui.screens.creation.CreationScreen
-import com.expansion.ui.screens.library.LibraryScreen
-import com.expansion.ui.screens.main.MainScreen
-import com.expansion.ui.screens.miniapp.MiniAppScreen
+import com.example.expansionapp.ui.screens.creation.CreationScreen
+import com.example.expansionapp.ui.screens.library.LibraryScreen
+import com.example.expansionapp.ui.screens.main.MainScreen
+import com.example.expansionapp.ui.screens.miniapp.MiniAppScreen
 
 @Composable
 fun NavigationGraph(

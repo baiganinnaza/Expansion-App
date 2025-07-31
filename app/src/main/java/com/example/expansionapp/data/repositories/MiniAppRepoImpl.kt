@@ -1,16 +1,16 @@
-package com.expansion.data.repositories
+package com.example.expansionapp.data.repositories
 
-import com.expansion.data.local.database.dao.ComponentDao
-import com.expansion.data.local.database.dao.MiniAppDao
-import com.expansion.data.local.database.entities.MiniAppEntity
-import com.expansion.data.local.database.entities.ComponentEntity
-import com.expansion.data.local.filemanager.LocalFileManager
-import com.expansion.domain.models.MiniApp
-import com.expansion.domain.models.UIComponent
-import com.expansion.domain.repositories.MiniAppRepository
-// import com.expansion.core.di.IoDispatcher
+import com.example.expansionapp.data.local.database.dao.ComponentDao
+import com.example.expansionapp.data.local.database.dao.MiniAppDao
+import com.example.expansionapp.data.local.database.entities.MiniAppEntity
+import com.example.expansionapp.data.local.database.entities.ComponentEntity
+import com.example.expansionapp.data.local.filemanager.LocalFileManager
+import com.example.expansionapp.domain.models.MiniApp
+import com.example.expansionapp.domain.models.UIComponent
+import com.example.expansionapp.domain.repositories.MiniAppRepository
+// import com.example.expansionapp.core.di.IoDispatcher
 import kotlinx.coroutines.Dispatchers
-import com.expansion.domain.models.ComponentType
+import com.example.expansionapp.domain.models.ComponentType
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -180,7 +180,7 @@ class MiniAppRepositoryImpl @Inject constructor(
 
     private fun generateMainActivity(miniApp: MiniApp): String {
         return """
-            package com.expansion.generated.${miniApp.name.toLowerCase().replace(" ", "")}
+            package com.example.expansionapp.generated.${miniApp.name.toLowerCase().replace(" ", "")}
             
             import android.os.Bundle
             import androidx.activity.ComponentActivity
@@ -213,11 +213,11 @@ class MiniAppRepositoryImpl @Inject constructor(
             }
             
             android {
-                namespace = "com.expansion.generated.${miniApp.name.toLowerCase().replace(" ", "")}"
+                namespace = "com.example.expansionapp.generated.${miniApp.name.toLowerCase().replace(" ", "")}"
                 compileSdk = 34
                 
                 defaultConfig {
-                    applicationId = "com.expansion.generated.${miniApp.name.toLowerCase().replace(" ", "")}"
+                    applicationId = "com.example.expansionapp.generated.${miniApp.name.toLowerCase().replace(" ", "")}"
                     minSdk = 26
                     targetSdk = 34
                     versionCode = 1

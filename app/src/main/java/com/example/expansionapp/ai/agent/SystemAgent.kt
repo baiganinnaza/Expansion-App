@@ -1,10 +1,10 @@
-package com.expansion.ai.agent
+package com.example.expansionapp.ai.agent
 
-import com.expansion.ai.agent.ActionExecutor
-import com.expansion.ai.prompts.SystemPrompts
-import com.expansion.data.ai.LLMInference
-import com.expansion.domain.models.AIResponse
-import com.expansion.domain.models.UserRequest
+import com.example.expansionapp.ai.agent.ActionExecutor
+import com.example.expansionapp.ai.prompts.SystemPrompts
+import com.example.expansionapp.data.ai.LLMInference
+import com.example.expansionapp.domain.models.AIResponse
+import com.example.expansionapp.domain.models.UserRequest
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import javax.inject.Inject
@@ -34,6 +34,8 @@ class SystemAgent @Inject constructor(
                 IntentType.EXPLAIN_CODE -> "Explain the following code clearly and concisely."
                 IntentType.FIX_ERROR -> SystemPrompts.ERROR_HANDLING_PROMPT
                 IntentType.GENERAL_QUERY -> "Answer the user's question about Expansion app."
+                IntentType.HELP -> "Provide helpful information about using the Expansion app."
+                IntentType.UNKNOWN -> "I'm not sure what you're asking for. Could you please rephrase your request?"
             }
 
             // Generate response using LLM

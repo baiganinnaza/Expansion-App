@@ -1,4 +1,4 @@
-package com.expansion.ai.prompts
+package com.example.expansionapp.ai.prompts
 
 object SystemPrompts {
 

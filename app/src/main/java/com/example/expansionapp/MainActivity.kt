@@ -1,4 +1,4 @@
-package com.expansion
+package com.example.expansionapp
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -14,18 +14,14 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.lifecycleScope
-import androidx.navigation.NavController
-import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
-import com.expansion.ui.navigation.ExpansionNavigation
-import com.expansion.ui.theme.ExpansionTheme
+import com.example.expansionapp.ui.navigation.ExpansionNavigation
+import com.example.expansionapp.ui.theme.ExpansionTheme
 import dagger.hilt.android.AndroidEntryPoint
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import javax.inject.Inject
-import com.expansion.data.ai.GemmaModelManager
-import com.expansion.data.ai.ModelInfo
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -99,14 +95,12 @@ fun ExpansionApp() {
 }
 
 @HiltViewModel
-class AppViewModel @Inject constructor(
-    private val modelManager: GemmaModelManager
-) : ViewModel() {
+class AppViewModel @Inject constructor() : ViewModel() {
 
-    private val _isLoading = mutableStateOf(true)
+    private val _isLoading = mutableStateOf(false) // Start with false to prevent splash issues
     val isLoading: State<Boolean> = _isLoading
 
-    private val _modelStatus = mutableStateOf<ModelStatus>(ModelStatus.Checking)
+    private val _modelStatus = mutableStateOf<ModelStatus>(ModelStatus.NotFound)
     val modelStatus: State<ModelStatus> = _modelStatus
 
     init {
@@ -116,44 +110,12 @@ class AppViewModel @Inject constructor(
     private fun checkAppReadiness() {
         viewModelScope.launch {
             try {
-                // Quick check - if model file doesn't exist, skip loading entirely
-                val isValidModel = modelManager.validateModel()
-                
-                if (!isValidModel) {
-                    // Model not found, but app can still work with templates
-                    _modelStatus.value = ModelStatus.NotFound
-                    _isLoading.value = false
-                    return@launch
-                }
-
-                // Check if model is already loaded from previous session
-                if (modelManager.isModelLoaded()) {
-                    _modelStatus.value = ModelStatus.Ready(modelManager.getModelInfo())
-                    _isLoading.value = false
-                    return@launch
-                }
-
-                // Try to load the model with quick timeout for subsequent launches
-                val isLoaded = kotlinx.coroutines.withTimeoutOrNull(5000L) {
-                    modelManager.loadModel()
-                } ?: false
-                
-                _modelStatus.value = when {
-                    !isLoaded -> {
-                        // Model loading failed or timed out - app can still work with templates
-                        ModelStatus.Error("AI model not available - using templates")
-                    }
-                    else -> {
-                        val info = modelManager.getModelInfo()
-                        ModelStatus.Ready(info)
-                    }
-                }
-
+                // Simple delay to simulate initialization - but keep it short
+                delay(500)
+                _modelStatus.value = ModelStatus.NotFound
+                _isLoading.value = false
             } catch (e: Exception) {
-                // Any error should not prevent app from starting
-                _modelStatus.value = ModelStatus.Error("AI unavailable - using templates: ${e.message}")
-            } finally {
-                // Always finish loading regardless of model status
+                _modelStatus.value = ModelStatus.Error("Initialization failed: ${e.message}")
                 _isLoading.value = false
             }
         }
@@ -168,7 +130,7 @@ class AppViewModel @Inject constructor(
 
     sealed class ModelStatus {
         object Checking : ModelStatus()
-        data class Ready(val info: ModelInfo?) : ModelStatus()
+        object Ready : ModelStatus()
         object NotFound : ModelStatus()
         object Invalid : ModelStatus()
         data class Error(val message: String) : ModelStatus()

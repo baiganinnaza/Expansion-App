@@ -1,8 +1,8 @@
-package com.expansion.ai.generators
+package com.example.expansionapp.ai.generators
 
-import com.expansion.domain.models.AppTemplate
-import com.expansion.domain.models.GeneratedTemplateCode
-import com.expansion.ai.generators.CodeGenerator
+import com.example.expansionapp.domain.models.AppTemplate
+import com.example.expansionapp.domain.models.GeneratedTemplateCode
+import com.example.expansionapp.ai.generators.CodeGenerator
 import javax.inject.Inject
 import javax.inject.Singleton
 

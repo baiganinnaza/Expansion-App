@@ -1,4 +1,4 @@
-package com.expansion.ui.screens.creation.components
+package com.example.expansionapp.ui.screens.creation.components
 
 import androidx.compose.animation.*
 import androidx.compose.foundation.background
@@ -12,8 +12,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
-import com.expansion.ui.components.common.PulsingDots
-import com.expansion.ui.theme.Orange
+import com.example.expansionapp.ui.components.common.PulsingDots
+import com.example.expansionapp.ui.theme.Orange
 import kotlinx.coroutines.delay
 
 @Composable

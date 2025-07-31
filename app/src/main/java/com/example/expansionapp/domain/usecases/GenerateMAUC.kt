@@ -1,9 +1,9 @@
 //Generate Mini App Use Case
 
-package com.expansion.domain.usecases
+package com.example.expansionapp.domain.usecases
 
-import com.expansion.domain.models.AIResponse
-import com.expansion.domain.repositories.AIRepository
+import com.example.expansionapp.domain.models.AIResponse
+import com.example.expansionapp.domain.repositories.AIRepository
 import kotlinx.coroutines.flow.Flow
 import javax.inject.Inject
 

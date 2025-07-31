@@ -1,4 +1,4 @@
-package com.expansion.core.constants
+package com.example.expansionapp.core.constants
 
 object AppConstants {
     // Model constants

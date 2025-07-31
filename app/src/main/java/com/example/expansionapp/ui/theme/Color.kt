@@ -1,4 +1,4 @@
-package com.expansion.ui.theme
+package com.example.expansionapp.ui.theme
 
 import androidx.compose.ui.graphics.Color
 

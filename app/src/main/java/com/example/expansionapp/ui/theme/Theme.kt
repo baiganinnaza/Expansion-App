@@ -1,4 +1,4 @@
-package com.expansion.ui.theme
+package com.example.expansionapp.ui.theme
 
 import android.app.Activity
 import android.os.Build

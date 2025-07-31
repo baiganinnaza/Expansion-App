@@ -1,12 +1,12 @@
-package com.expansion.ui.screens.main
+package com.example.expansionapp.ui.screens.main
 
 import androidx.compose.runtime.mutableStateListOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.expansionapp.domain.models.MiniApp
-import com.expansion.domain.usecases.LoadMAUC
-import com.expansion.data.ai.ModelDownloader
-import com.expansion.data.ai.GemmaModelManager
+import com.example.expansionapp.domain.usecases.LoadMAUC
+import com.example.expansionapp.data.ai.ModelDownloader
+import com.example.expansionapp.data.ai.GemmaModelManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow

@@ -1,8 +1,8 @@
-package com.expansion.data.local.preferences
+package com.example.expansionapp.data.local.preferences
 
 import android.content.Context
 import android.content.SharedPreferences
-import com.expansion.core.constants.AppConstants
+import com.example.expansionapp.core.constants.AppConstants
 import javax.inject.Inject
 import javax.inject.Singleton
 

@@ -1,21 +1,13 @@
-package com.expansion.core.di
+package com.example.expansionapp.core.di
 
-// AIModule disabled temporarily for minimal build
-// All AI functionality commented out until DI is properly configured
-
-/*
 import android.content.Context
-import com.expansion.ai.agent.ActionExecutor
-import com.expansion.ai.agent.IntentClassifier
-import com.expansion.ai.agent.SystemAgent
-import com.expansion.ai.generators.CodeGenerator
-import com.expansion.ai.generators.TemplateGenerator
-import com.expansion.ai.generators.UIGenerator
-import com.expansion.core.constants.AppConstants
-import com.expansion.data.ai.GemmaModelManager
-import com.expansion.data.ai.LLMInference
-import com.expansion.data.ai.PromptProcessor
-import com.expansion.data.ai.ResponseParser
+import com.example.expansionapp.core.constants.AppConstants
+import com.example.expansionapp.data.ai.GemmaModelManager
+import com.example.expansionapp.data.ai.LLMInference
+import com.example.expansionapp.data.ai.ModelDownloader
+import com.example.expansionapp.data.ai.PromptProcessor
+import com.example.expansionapp.data.ai.ResponseParser
+import com.example.expansionapp.data.local.preferences.AppPreferences
 import com.google.gson.Gson
 import dagger.Module
 import dagger.Provides
@@ -23,6 +15,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import java.io.File
 import javax.inject.Qualifier
 import javax.inject.Singleton
@@ -31,23 +24,25 @@ import javax.inject.Singleton
 @Retention(AnnotationRetention.BINARY)
 annotation class ModelFilePath
 
+@Qualifier
+@Retention(AnnotationRetention.BINARY)
+annotation class IoDispatcher
+
+@Qualifier
+@Retention(AnnotationRetention.BINARY)
+annotation class DefaultDispatcher
+
 @Module
 @InstallIn(SingletonComponent::class)
 object AIModule {
 
     @Provides
-    @Singleton
-    fun provideGemmaModelManager(
-        @ApplicationContext context: Context,
-        @ModelFilePath modelPath: String,
-        @IoDispatcher dispatcher: CoroutineDispatcher
-    ): GemmaModelManager {
-        return GemmaModelManager(
-            context = context,
-            modelPath = modelPath,
-            ioDispatcher = dispatcher
-        )
-    }
+    @IoDispatcher
+    fun provideIoDispatcher(): CoroutineDispatcher = Dispatchers.IO
+
+    @Provides
+    @DefaultDispatcher  
+    fun provideDefaultDispatcher(): CoroutineDispatcher = Dispatchers.Default
 
     @Provides
     @ModelFilePath
@@ -62,17 +57,28 @@ object AIModule {
 
     @Provides
     @Singleton
-    fun provideLLMInference(
-        modelManager: GemmaModelManager,
-        promptProcessor: PromptProcessor,
-        responseParser: ResponseParser,
-        @DefaultDispatcher dispatcher: CoroutineDispatcher
-    ): LLMInference {
-        return LLMInference(
-            modelManager = modelManager,
-            promptProcessor = promptProcessor,
-            responseParser = responseParser,
-            defaultDispatcher = dispatcher
+    fun provideGson(): Gson {
+        return Gson()
+    }
+
+    @Provides
+    @Singleton
+    fun provideModelDownloader(
+        @ApplicationContext context: Context,
+        appPreferences: AppPreferences
+    ): ModelDownloader {
+        return ModelDownloader(context, appPreferences)
+    }
+
+    @Provides
+    @Singleton
+    fun provideGemmaModelManager(
+        @ApplicationContext context: Context,
+        modelDownloader: ModelDownloader
+    ): GemmaModelManager {
+        return GemmaModelManager(
+            context = context,
+            modelDownloader = modelDownloader
         )
     }
 
@@ -90,93 +96,15 @@ object AIModule {
 
     @Provides
     @Singleton
-    fun provideIntentClassifier(
-        llmInference: LLMInference,
-        gson: Gson
-    ): IntentClassifier {
-        return IntentClassifier(llmInference, gson)
-    }
-
-    @Provides
-    @Singleton
-    fun provideActionExecutor(
-        codeGenerator: CodeGenerator,
-        uiGenerator: UIGenerator,
-        templateGenerator: TemplateGenerator,
-        gson: Gson
-    ): ActionExecutor {
-        return ActionExecutor(
-            codeGenerator = codeGenerator,
-            uiGenerator = uiGenerator,
-            templateGenerator = templateGenerator,
-            gson = gson
-        )
-    }
-
-    @Provides
-    @Singleton
-    fun provideSystemAgent(
-        llmInference: LLMInference,
-        intentClassifier: IntentClassifier,
-        actionExecutor: ActionExecutor
-    ): SystemAgent {
-        return SystemAgent(
-            llmInference = llmInference,
-            intentClassifier = intentClassifier,
-            actionExecutor = actionExecutor
-        )
-    }
-
-    @Provides
-    @Singleton
-    fun provideCodeGenerator(): CodeGenerator {
-        return CodeGenerator()
-    }
-
-    @Provides
-    @Singleton
-    fun provideUIGenerator(): UIGenerator {
-        return UIGenerator()
-    }
-
-    @Provides
-    @Singleton
-    fun provideTemplateGenerator(
-        codeGenerator: CodeGenerator,
-        uiGenerator: UIGenerator
-    ): TemplateGenerator {
-        return TemplateGenerator(
-            codeGenerator = codeGenerator,
-            uiGenerator = uiGenerator
-        )
-    }
-
-    @Provides
-    @Singleton
-    fun provideModelConfig(): ModelConfig {
-        return ModelConfig(
-            maxTokens = AppConstants.DEFAULT_MAX_TOKENS,
-            temperature = AppConstants.DEFAULT_TEMPERATURE,
-            topP = AppConstants.DEFAULT_TOP_P,
-            topK = AppConstants.DEFAULT_TOP_K,
-            contextSize = AppConstants.DEFAULT_CONTEXT_SIZE,
-            threads = Runtime.getRuntime().availableProcessors(),
-            useGpu = false,
-            useMmap = true,
-            useMlock = false
+    fun provideLLMInference(
+        modelManager: GemmaModelManager,
+        promptProcessor: PromptProcessor,
+        responseParser: ResponseParser
+    ): LLMInference {
+        return LLMInference(
+            modelManager = modelManager,
+            promptProcessor = promptProcessor,
+            responseParser = responseParser
         )
     }
 }
-
-data class ModelConfig(
-    val maxTokens: Int,
-    val temperature: Float,
-    val topP: Float,
-    val topK: Int,
-    val contextSize: Int,
-    val threads: Int,
-    val useGpu: Boolean,
-    val useMmap: Boolean,
-    val useMlock: Boolean
-)
-*/

@@ -1,7 +1,7 @@
-package com.expansion.data.local.database.dao
+package com.example.expansionapp.data.local.database.dao
 
 import androidx.room.*
-import com.expansion.data.local.database.entities.MiniAppEntity
+import com.example.expansionapp.data.local.database.entities.MiniAppEntity
 import kotlinx.coroutines.flow.Flow
 
 @Dao

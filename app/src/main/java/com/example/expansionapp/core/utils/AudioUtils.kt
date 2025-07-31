@@ -1,4 +1,4 @@
-package com.expansion.core.utils
+package com.example.expansionapp.core.utils
 
 import android.content.Context
 import android.media.AudioAttributes

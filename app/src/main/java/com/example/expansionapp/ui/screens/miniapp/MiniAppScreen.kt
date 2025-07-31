@@ -1,4 +1,4 @@
-package com.expansion.ui.screens.miniapp
+package com.example.expansionapp.ui.screens.miniapp
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons

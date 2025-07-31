@@ -1,4 +1,4 @@
-package com.expansion.ui.components.sensors
+package com.example.expansionapp.ui.components.sensors
 
 import android.Manifest
 import androidx.compose.animation.core.*
@@ -19,7 +19,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.example.expansionapp.core.utils.AudioUtils
-import com.expansion.ui.theme.Orange
+import com.example.expansionapp.ui.theme.Orange
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.isGranted
 import com.google.accompanist.permissions.rememberPermissionState

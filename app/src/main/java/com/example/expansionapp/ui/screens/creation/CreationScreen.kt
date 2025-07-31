@@ -1,4 +1,4 @@
-package com.expansion.ui.screens.creation
+package com.example.expansionapp.ui.screens.creation
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
@@ -17,13 +17,13 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
-import com.expansion.ui.navigation.navigateBack
-import com.expansion.ui.navigation.navigateToMiniApp
-import com.expansion.domain.models.AIResponse
-import com.expansion.ui.screens.creation.NavigationEvent
-import com.expansion.ui.screens.creation.components.TextInputField
-import com.expansion.ui.screens.creation.components.VoiceInputButton
-import com.expansion.ui.screens.creation.components.AIResponseDisplay
+import com.example.expansionapp.ui.navigation.navigateBack
+import com.example.expansionapp.ui.navigation.navigateToMiniApp
+import com.example.expansionapp.domain.models.AIResponse
+import com.example.expansionapp.ui.screens.creation.NavigationEvent
+import com.example.expansionapp.ui.screens.creation.components.TextInputField
+import com.example.expansionapp.ui.screens.creation.components.VoiceInputButton
+import com.example.expansionapp.ui.screens.creation.components.AIResponseDisplay
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

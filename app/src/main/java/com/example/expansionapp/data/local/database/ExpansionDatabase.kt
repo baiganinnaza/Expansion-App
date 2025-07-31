@@ -1,11 +1,11 @@
-package com.expansion.data.local.database
+package com.example.expansionapp.data.local.database
 
 import androidx.room.Database
 import androidx.room.RoomDatabase
-import com.expansion.data.local.database.dao.ComponentDao
-import com.expansion.data.local.database.dao.MiniAppDao
-import com.expansion.data.local.database.entities.ComponentEntity
-import com.expansion.data.local.database.entities.MiniAppEntity
+import com.example.expansionapp.data.local.database.dao.ComponentDao
+import com.example.expansionapp.data.local.database.dao.MiniAppDao
+import com.example.expansionapp.data.local.database.entities.ComponentEntity
+import com.example.expansionapp.data.local.database.entities.MiniAppEntity
 
 @Database(
     entities = [
