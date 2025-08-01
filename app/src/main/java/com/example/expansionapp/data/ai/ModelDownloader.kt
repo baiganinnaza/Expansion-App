@@ -20,19 +20,25 @@ class ModelDownloader @Inject constructor(
     
     companion object {
         private const val TAG = "ModelDownloader"
-        // Use smaller, more realistic model for mobile
-        private const val MODEL_URL = "https://huggingface.co/bartowski/gemma-2-2b-it-GGUF/resolve/main/gemma-2-2b-it-Q4_K_M.gguf"
-        private const val MODEL_FILENAME = "gemma-2-2b-it-Q4_K_M.gguf"
-        // Check multiple possible local paths
+        // Use most compact Gemma 3n E2B models from bartowski repo (smallest to largest)
+        private val MODEL_URLS = listOf(
+            "https://huggingface.co/bartowski/google_gemma-3n-E2B-it-GGUF/resolve/main/google_gemma-3n-E2B-it-Q2_K.gguf",     // 1.89GB - most compact
+            "https://huggingface.co/bartowski/google_gemma-3n-E2B-it-GGUF/resolve/main/google_gemma-3n-E2B-it-Q3_K_S.gguf",   // 2.21GB - balanced
+            "https://huggingface.co/bartowski/google_gemma-3n-E2B-it-GGUF/resolve/main/google_gemma-3n-E2B-it-Q4_0.gguf"      // 2.73GB - good quality
+        )
+        private const val MODEL_FILENAME = "google_gemma-3n-E2B-it-Q2_K.gguf"
+        // Local development paths (for faster development)
         private val POSSIBLE_LOCAL_PATHS = listOf(
-            "D:\\Users\\azaik\\AndroidStudioProjects\\ExpansionApp\\models\\gemma-2-2b-it-Q4_K_M.gguf",
+            "D:\\Users\\azaik\\AndroidStudioProjects\\ExpansionApp\\models\\gemma-3n\\$MODEL_FILENAME",
             "D:\\Users\\azaik\\AndroidStudioProjects\\ExpansionApp\\models\\$MODEL_FILENAME",
-            "./models/$MODEL_FILENAME"
+            "./models/$MODEL_FILENAME",
+            "./models/gemma-3n/$MODEL_FILENAME"
         )
     }
     
     private val modelFile: File
         get() = File(context.filesDir, "models/$MODEL_FILENAME")
+        
     
     suspend fun downloadModelIfNeeded(): Boolean = withContext(Dispatchers.IO) {
         try {
@@ -60,12 +66,25 @@ class ModelDownloader @Inject constructor(
             
             Log.i(TAG, "No local model found, attempting download...")
             
-            Log.i(TAG, "Downloading model from: $MODEL_URL")
-            val downloadSuccess = downloadModel()
+            // Try compact Gemma 3n E2B models (from smallest to largest)
+            var downloadSuccess = false
+            for ((index, url) in MODEL_URLS.withIndex()) {
+                Log.i(TAG, "Attempting download ${index + 1}/${MODEL_URLS.size}: ${url.substringAfterLast("/")}")
+                downloadSuccess = downloadModel(url)
+                if (downloadSuccess) {
+                    Log.i(TAG, "Download successful!")
+                    break
+                } else {
+                    Log.w(TAG, "Download failed, trying next option...")
+                }
+            }
+            
             if (downloadSuccess) {
                 // Save the model path to preferences
                 appPreferences.setModelPath(modelFile.absolutePath)
                 Log.i(TAG, "Model path saved to preferences: ${modelFile.absolutePath}")
+            } else {
+                Log.e(TAG, "All download URLs failed")
             }
             downloadSuccess
             
@@ -75,15 +94,31 @@ class ModelDownloader @Inject constructor(
         }
     }
     
-    private suspend fun downloadModel(): Boolean = withContext(Dispatchers.IO) {
+    private suspend fun downloadModel(modelUrl: String = MODEL_URLS.first()): Boolean = withContext(Dispatchers.IO) {
         try {
             modelFile.parentFile?.mkdirs()
             
-            val url = URL(MODEL_URL)
+            val url = URL(modelUrl)
+            Log.i(TAG, "Connecting to: $modelUrl")
+            
             val connection = url.openConnection()
+            connection.connectTimeout = 30000 // 30 second timeout
+            connection.readTimeout = 60000 // 60 second read timeout
+            
+            // Add User-Agent to avoid blocking
+            connection.setRequestProperty("User-Agent", "ExpansionApp/1.0")
+            
+            Log.i(TAG, "Getting file size...")
             val totalSize = connection.contentLength
             
-            Log.i(TAG, "Starting download, size: $totalSize bytes")
+            if (totalSize <= 0) {
+                Log.e(TAG, "Invalid file size: $totalSize bytes from $modelUrl")
+                Log.e(TAG, "Response code: ${connection.headerFields}")
+                return@withContext false
+            }
+            
+            Log.i(TAG, "Starting download from $modelUrl")
+            Log.i(TAG, "File size: ${totalSize / (1024 * 1024)} MB ($totalSize bytes)")
             
             connection.getInputStream().use { input ->
                 FileOutputStream(modelFile).use { output ->
@@ -201,7 +236,7 @@ class ModelDownloader @Inject constructor(
     fun getDownloadProgress(): Float {
         return if (modelFile.exists()) {
             val currentSize = modelFile.length()
-            val expectedSize = 1_467_853_302L // Size of actual gemma model
+            val expectedSize = 1_890_000_000L // Expected size of Q2_K E2B model (~1.89GB)
             (currentSize.toFloat() / expectedSize).coerceAtMost(1.0f)
         } else {
             0.0f

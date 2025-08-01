@@ -13,3 +13,7 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# AI Models - too large for git
+models/
+*.gguf

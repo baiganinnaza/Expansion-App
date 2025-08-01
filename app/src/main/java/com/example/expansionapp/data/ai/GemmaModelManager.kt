@@ -20,14 +20,30 @@ class GemmaModelManager @Inject constructor(
     private var modelHandle: Long = 0L
     private var isLoaded = false
     
-    private val modelFileName = "gemma-2-2b-it-Q4_K_M.gguf"
     private val modelPath: String
         get() = modelDownloader.getModelPath()
         
     init {
         Log.i(TAG, "GemmaModelManager initialized")
         Log.i(TAG, "Native library available: $nativeLibraryLoaded")
-        Log.i(TAG, "Model path: $modelPath")
+        
+        // Debug model path information
+        try {
+            val debugPath = modelDownloader.getModelPath()
+            Log.i(TAG, "Model path from downloader: $debugPath")
+            
+            val modelFile = File(debugPath)
+            Log.i(TAG, "Model file exists: ${modelFile.exists()}")
+            if (modelFile.exists()) {
+                Log.i(TAG, "Model file size: ${modelFile.length() / (1024*1024)} MB")
+            }
+            
+            // Check if downloader thinks model is downloaded
+            val isDownloaded = modelDownloader.isModelDownloaded()
+            Log.i(TAG, "ModelDownloader.isModelDownloaded(): $isDownloaded")
+        } catch (e: Exception) {
+            Log.e(TAG, "Error checking model path in init", e)
+        }
     }
 
     companion object {
@@ -94,29 +110,55 @@ class GemmaModelManager @Inject constructor(
                 return@withContext true
             }
 
-            // Quick check if model file exists before attempting download
-            if (!File(modelPath).exists()) {
-                Log.i(TAG, "Model file not found, checking download...")
-                if (!modelDownloader.isModelDownloaded()) {
-                    Log.i(TAG, "Model not downloaded, attempting download...")
-                    // Use longer timeout for download to ensure we get the real model
-                    val downloadSuccess = kotlinx.coroutines.withTimeoutOrNull(60000L) {
-                        modelDownloader.downloadModelIfNeeded()
-                    } ?: false
-                    
+            // Check if model file exists at the correct path
+            val actualModelPath = modelDownloader.getModelPath()
+            Log.i(TAG, "Checking model at path: $actualModelPath")
+            
+            if (!File(actualModelPath).exists()) {
+                Log.w(TAG, "Model file not found at: $actualModelPath")
+                Log.i(TAG, "Attempting to download model...")
+                
+                // Try to download the model
+                val downloadSuccess = kotlinx.coroutines.withTimeoutOrNull(300000L) { // 5 minute timeout
+                    modelDownloader.downloadModelIfNeeded()
+                } ?: false
+                
+                if (!downloadSuccess) {
+                    Log.e(TAG, "Model download failed or timed out")
+                    return@withContext false
+                }
+                
+                // Verify download was successful
+                val finalPath = modelDownloader.getModelPath()
+                if (!File(finalPath).exists()) {
+                    Log.e(TAG, "Model still not found after download at: $finalPath")
+                    return@withContext false
+                }
+                
+                Log.i(TAG, "Model download successful, file exists at: $finalPath")
+            } else {
+                val fileSize = File(actualModelPath).length()
+                Log.i(TAG, "Model found: ${fileSize / (1024*1024)} MB at $actualModelPath")
+                
+                // Verify it's a valid size (at least 100MB)
+                if (fileSize < 100_000_000) {
+                    Log.e(TAG, "Model file too small: $fileSize bytes, re-downloading...")
+                    val downloadSuccess = modelDownloader.downloadModelIfNeeded()
                     if (!downloadSuccess) {
-                        Log.e(TAG, "Model download failed or timed out")
+                        Log.e(TAG, "Model re-download failed")
                         return@withContext false
                     }
                 }
             }
 
-            Log.i(TAG, "Loading native model from: $modelPath")
+            // Get the final model path after potential download
+            val finalModelPath = modelDownloader.getModelPath()
+            Log.i(TAG, "Loading native model from: $finalModelPath")
             
             // Load model with timeout to prevent hanging
             val loadResult = kotlinx.coroutines.withTimeoutOrNull(30000L) {
                 try {
-                    loadModelNative(modelPath, ModelParams())
+                    loadModelNative(finalModelPath, ModelParams())
                 } catch (e: UnsatisfiedLinkError) {
                     Log.e(TAG, "Native library not available: ${e.message}")
                     0L
@@ -181,18 +223,28 @@ class GemmaModelManager @Inject constructor(
 
     suspend fun validateModel(): Boolean = withContext(ioDispatcher) {
         try {
-            val modelFile = File(modelPath)
+            val actualPath = modelDownloader.getModelPath()
+            val modelFile = File(actualPath)
             val exists = modelFile.exists()
-            val validSize = if (exists) modelFile.length() > 50_000_000 else false // At least 50MB (reduced for faster check)
+            val validSize = if (exists) modelFile.length() > 50_000_000 else false // At least 50MB
             
+            Log.i(TAG, "Model validation at path: $actualPath")
             Log.i(TAG, "Model validation - exists: $exists, size: ${if (exists) modelFile.length() else 0} bytes")
             
-            // Quick return false if file doesn't exist to avoid further checks
             if (!exists) {
-                Log.i(TAG, "Model file not found at: $modelPath")
+                Log.w(TAG, "Model file not found at: $actualPath")
+                // Try to check if model is downloaded according to downloader
+                val isDownloaded = modelDownloader.isModelDownloaded()
+                Log.i(TAG, "ModelDownloader says model is downloaded: $isDownloaded")
                 return@withContext false
             }
             
+            if (!validSize) {
+                Log.w(TAG, "Model file too small: ${modelFile.length()} bytes")
+                return@withContext false
+            }
+            
+            Log.i(TAG, "Model validation successful")
             exists && validSize
         } catch (e: Exception) {
             Log.e(TAG, "Error validating model", e)
@@ -208,10 +260,10 @@ class GemmaModelManager @Inject constructor(
             val modelFile = File(modelPath)
             if (modelFile.exists()) {
                 ModelInfo(
-                    name = "Gemma 3n-E4B",
-                    version = "Q2_K",
+                    name = "Gemma 3n-E2B",
+                    version = "Q4_K_M",
                     sizeBytes = modelFile.length(),
-                    parameters = "3B"
+                    parameters = "2B"
                 )
             } else {
                 Log.w(TAG, "Model file not found for info")
@@ -225,7 +277,7 @@ class GemmaModelManager @Inject constructor(
 
     suspend fun generateText(
         prompt: String,
-        maxTokens: Int = 512,
+        maxTokens: Int = 128,     // Further reduced for weak devices
         temperature: Float = 0.7f,
         topK: Int = 40,
         topP: Float = 0.9f
@@ -282,15 +334,63 @@ class GemmaModelManager @Inject constructor(
         repeatPenalty: Float = 1.1f,
         seed: Int = -1
     ): String
+    
+    // Streaming generation for reduced latency on mobile devices
+    suspend fun generateTextStreaming(
+        prompt: String,
+        maxTokens: Int = 128,
+        temperature: Float = 0.7f,
+        onTokenGenerated: (token: String) -> Unit
+    ): String = withContext(ioDispatcher) {
+        try {
+            if (!nativeLibraryLoaded || !isLoaded || modelHandle == 0L) {
+                return@withContext "Error: Model not available for streaming"
+            }
+            
+            Log.i(TAG, "Starting streaming generation...")
+            val fullResult = StringBuilder()
+            val chunkSize = 32
+            var tokensGenerated = 0
+            
+            while (tokensGenerated < maxTokens) {
+                val remainingTokens = minOf(chunkSize, maxTokens - tokensGenerated)
+                
+                val chunk = try {
+                    generateNative(modelHandle, prompt + fullResult.toString(), remainingTokens, temperature, 40, 0.9f, 1.1f, -1)
+                } catch (e: OutOfMemoryError) {
+                    Log.e(TAG, "OutOfMemory in streaming", e)
+                    System.gc()
+                    break
+                } catch (e: Exception) {
+                    Log.e(TAG, "Error in streaming", e)
+                    break
+                }
+                
+                if (chunk.startsWith("Error:") || chunk.isEmpty()) break
+                
+                fullResult.append(chunk)
+                onTokenGenerated(chunk)
+                tokensGenerated += remainingTokens
+                kotlinx.coroutines.delay(50)
+            }
+            
+            Log.i(TAG, "Streaming completed, tokens: $tokensGenerated")
+            fullResult.toString()
+            
+        } catch (e: Exception) {
+            Log.e(TAG, "Error in streaming", e)
+            "Error in streaming: ${e.message}"
+        }
+    }
 }
 
 data class ModelParams(
-    val nThreads: Int = 4,
-    val contextSize: Int = 4096,
-    val batchSize: Int = 512,
-    val useGpu: Boolean = false,
-    val useMmap: Boolean = true,
-    val useMlock: Boolean = false
+    val nThreads: Int = 2,         // Fewer threads for weak devices
+    val contextSize: Int = 1024,   // Very small context size (1K for stability)
+    val batchSize: Int = 64,       // Very small batch size for memory efficiency
+    val useGpu: Boolean = false,   // CPU-only for compatibility
+    val useMmap: Boolean = true,   // Memory mapping for efficiency  
+    val useMlock: Boolean = false  // Don't lock memory on mobile
 )
 
 data class ModelInfo(

@@ -363,13 +363,19 @@ class AIRepositoryImpl @Inject constructor(
         val components = mutableListOf<com.example.expansionapp.domain.models.UIComponent>()
         
         try {
-            // Extract DynamicText components
-            val textRegex = """DynamicText\s*\(\s*text\s*=\s*"([^"]+)"""".toRegex()
-            textRegex.findAll(code).forEachIndexed { index, match ->
+            android.util.Log.d("AIRepoImpl", "Parsing code to components. Code preview: ${code.take(500)}...")
+            
+            // Extract DynamicText components with more flexible regex
+            val textRegex = """DynamicText\s*\(\s*text\s*=\s*"([^"]*(?:\$\{[^}]*\}[^"]*)*)"[^)]*\)""".toRegex(RegexOption.MULTILINE)
+            val textMatches = textRegex.findAll(code).toList()
+            android.util.Log.d("AIRepoImpl", "Found ${textMatches.size} DynamicText components")
+            
+            textMatches.forEachIndexed { index, match ->
                 val textContent = match.groupValues[1]
+                android.util.Log.d("AIRepoImpl", "Text component $index: '$textContent'")
                 
                 // Check if text contains state references
-                val hasStateReference = textContent.contains("\$") || textContent.contains("count") || textContent.contains("state")
+                val hasStateReference = textContent.contains("\$") || textContent.contains("count") || textContent.contains("state") || textContent.contains("tasks")
                 
                 val properties = mutableMapOf<String, Any>("text" to textContent)
                 if (hasStateReference) {
@@ -379,7 +385,7 @@ class AIRepositoryImpl @Inject constructor(
                 components.add(
                     com.example.expansionapp.domain.models.UIComponent(
                         id = "text_$index",
-                        name = "Text Component",
+                        name = "Dynamic Text - $textContent",
                         type = com.example.expansionapp.domain.models.ComponentType.TEXT,
                         code = match.value,
                         properties = properties,
@@ -388,24 +394,33 @@ class AIRepositoryImpl @Inject constructor(
                 )
             }
             
-            // Extract DynamicButton components with onClick actions
-            val buttonRegex = """DynamicButton\s*\(\s*text\s*=\s*"([^"]+)"[^}]*onClick\s*=\s*\{[^}]*([^}]*)\}""".toRegex()
-            buttonRegex.findAll(code).forEachIndexed { index, match ->
+            // Extract ALL DynamicButton components (with or without onClick)
+            val allButtonRegex = """DynamicButton\s*\(\s*text\s*=\s*"([^"]+)"""".toRegex()
+            val allButtonMatches = allButtonRegex.findAll(code).toList()
+            android.util.Log.d("AIRepoImpl", "Found ${allButtonMatches.size} DynamicButton components")
+            
+            allButtonMatches.forEachIndexed { index, match ->
                 val buttonText = match.groupValues[1]
-                val onClickCode = match.groupValues.getOrNull(2) ?: ""
+                android.util.Log.d("AIRepoImpl", "Button component $index: '$buttonText'")
                 
-                // Parse onClick action
+                // Determine action based on button text since regex parsing of onClick is complex
                 val action = when {
-                    onClickCode.contains("++") || onClickCode.contains("+ 1") || onClickCode.contains("Add") -> "increment"
-                    onClickCode.contains("--") || onClickCode.contains("- 1") -> "decrement"
-                    onClickCode.contains("= 0") || onClickCode.contains("Reset") || onClickCode.contains("reset") -> "reset"
+                    buttonText.contains("Reset", ignoreCase = true) || buttonText.contains("Clear", ignoreCase = true) -> "reset"
+                    buttonText.contains("Add", ignoreCase = true) || buttonText.contains("Increment", ignoreCase = true) || buttonText.contains("+") -> "increment"
+                    buttonText.contains("Subtract", ignoreCase = true) || buttonText.contains("Decrement", ignoreCase = true) || buttonText.contains("-") -> "decrement"
+                    buttonText.contains("Start", ignoreCase = true) || buttonText.contains("Play", ignoreCase = true) -> "start"
+                    buttonText.contains("Pause", ignoreCase = true) || buttonText.contains("Stop", ignoreCase = true) -> "pause"
+                    buttonText.contains("Complete", ignoreCase = true) || buttonText.contains("Done", ignoreCase = true) -> "toggle"
+                    buttonText.contains("Click", ignoreCase = true) -> "increment"  // Default click action
+                    buttonText.matches(Regex("[0-9]+")) -> "number_input"  // Number buttons
+                    buttonText.matches(Regex("[+\\-*/=]")) -> "operator"  // Math operators
                     else -> "default"
                 }
                 
                 components.add(
                     com.example.expansionapp.domain.models.UIComponent(
                         id = "button_$index",
-                        name = "Button Component",
+                        name = "Dynamic Button - $buttonText",
                         type = com.example.expansionapp.domain.models.ComponentType.BUTTON,
                         code = match.value,
                         properties = mapOf(
@@ -418,46 +433,17 @@ class AIRepositoryImpl @Inject constructor(
                 )
             }
             
-            // Also catch simpler button patterns without onClick
-            val simpleButtonRegex = """DynamicButton\s*\(\s*text\s*=\s*"([^"]+)"""".toRegex()
-            simpleButtonRegex.findAll(code).forEachIndexed { index, match ->
-                val buttonText = match.groupValues[1]
-                
-                // Determine action based on button text
-                val action = when {
-                    buttonText.contains("Add") || buttonText.contains("Increment") || buttonText.contains("+") -> "increment"
-                    buttonText.contains("Subtract") || buttonText.contains("Decrement") || buttonText.contains("-") -> "decrement"
-                    buttonText.contains("Reset") || buttonText.contains("Clear") -> "reset"
-                    else -> "default"
-                }
-                
-                // Only add if not already added by the complex regex
-                val alreadyExists = components.any { it.id == "button_$index" }
-                if (!alreadyExists) {
-                    components.add(
-                        com.example.expansionapp.domain.models.UIComponent(
-                            id = "button_simple_$index",
-                            name = "Simple Button Component",
-                            type = com.example.expansionapp.domain.models.ComponentType.BUTTON,
-                            code = match.value,
-                            properties = mapOf(
-                                "text" to buttonText,
-                                "action" to action,
-                                "stateKey" to "defaultCounter"
-                            ),
-                            children = emptyList()
-                        )
-                    )
-                }
-            }
-            
             // Extract DynamicContainer components
-            val containerRegex = """DynamicContainer\s*\(""".toRegex()
-            containerRegex.findAll(code).forEachIndexed { index, match ->
+            val containerRegex = """DynamicContainer\s*\([^{]*\{""".toRegex(RegexOption.MULTILINE)
+            val containerMatches = containerRegex.findAll(code).toList()
+            android.util.Log.d("AIRepoImpl", "Found ${containerMatches.size} DynamicContainer components")
+            
+            containerMatches.forEachIndexed { index, match ->
+                android.util.Log.d("AIRepoImpl", "Container component $index")
                 components.add(
                     com.example.expansionapp.domain.models.UIComponent(
                         id = "container_$index",
-                        name = "Container Component", 
+                        name = "Dynamic Container",
                         type = com.example.expansionapp.domain.models.ComponentType.CONTAINER,
                         code = match.value,
                         properties = mapOf("type" to "column", "padding" to 16),
@@ -476,21 +462,66 @@ class AIRepositoryImpl @Inject constructor(
     }
 
     private fun createFallbackComponents(): List<com.example.expansionapp.domain.models.UIComponent> {
+        android.util.Log.d("AIRepoImpl", "Creating fallback components")
         return listOf(
             com.example.expansionapp.domain.models.UIComponent(
-                id = "fallback_text",
-                name = "Fallback Text",
+                id = "fallback_title",
+                name = "App Title",
                 type = com.example.expansionapp.domain.models.ComponentType.TEXT,
-                code = "DynamicText(text = \"Simple App\")",
-                properties = mapOf("text" to "Simple App"),
+                code = "DynamicText(text = \"My App\")",
+                properties = mapOf(
+                    "text" to "My App",
+                    "fontSize" to 24,
+                    "fontWeight" to "bold",
+                    "textAlign" to "center"
+                ),
                 children = emptyList()
             ),
             com.example.expansionapp.domain.models.UIComponent(
-                id = "fallback_button",
-                name = "Fallback Button",
+                id = "fallback_counter",
+                name = "Counter Display",
+                type = com.example.expansionapp.domain.models.ComponentType.TEXT,
+                code = "DynamicText(text = \"Count: \$count\")",
+                properties = mapOf(
+                    "text" to "Count: \$count",
+                    "stateKey" to "defaultCounter",
+                    "fontSize" to 20,
+                    "textAlign" to "center"
+                ),
+                children = emptyList()
+            ),
+            com.example.expansionapp.domain.models.UIComponent(
+                id = "fallback_increment",
+                name = "Increment Button",
                 type = com.example.expansionapp.domain.models.ComponentType.BUTTON,
-                code = "DynamicButton(text = \"Click Me\")",
-                properties = mapOf("text" to "Click Me"),
+                code = "DynamicButton(text = \"Add +1\", onClick = { count++ })",
+                properties = mapOf(
+                    "text" to "Add +1",
+                    "action" to "increment",
+                    "stateKey" to "defaultCounter",
+                    "backgroundColor" to "#4CAF50"
+                ),
+                children = emptyList()
+            ),
+            com.example.expansionapp.domain.models.UIComponent(
+                id = "fallback_reset",
+                name = "Reset Button",
+                type = com.example.expansionapp.domain.models.ComponentType.BUTTON,
+                code = "DynamicButton(text = \"Reset\", onClick = { count = 0 })",
+                properties = mapOf(
+                    "text" to "Reset",
+                    "action" to "reset",
+                    "stateKey" to "defaultCounter",
+                    "backgroundColor" to "#FF5722"
+                ),
+                children = emptyList()
+            ),
+            com.example.expansionapp.domain.models.UIComponent(
+                id = "fallback_container",
+                name = "Main Container",
+                type = com.example.expansionapp.domain.models.ComponentType.CONTAINER,
+                code = "DynamicContainer(properties = mapOf(\"type\" to \"column\"))",
+                properties = mapOf("type" to "column", "padding" to 16),
                 children = emptyList()
             )
         )

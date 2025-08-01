@@ -22,8 +22,11 @@
       "Bash(where adb)",
       "Bash(.gradlew build)",
       "Bash(where:*)",
-      "Bash(rg:*)"
+      "Bash(rg:*)",
+      "WebFetch(domain:huggingface.co)",
+      "Bash(kotlin test_parsing.kt)"
     ],
     "deny": []
-  }
+  },
+  "$schema": "https://json.schemastore.org/claude-code-settings.json"
 }

@@ -37,14 +37,35 @@ private:
     std::vector<GGUFTensorInfo> tensors_;
     std::unique_ptr<std::ifstream> model_file_;
     
-    // Tokenizer (simplified)
+    // Real model data
+    std::vector<std::vector<float>> tensor_data_;
+    std::unique_ptr<float[]> model_weights_;
+    size_t weights_size_;
+    
+    // Model parameters from GGUF
+    int vocab_size_;
+    int hidden_size_;
+    int n_layers_;
+    int n_heads_;
+    int context_length_;
+    
+    // Tokenizer 
     std::vector<std::string> vocab_;
     std::unordered_map<std::string, int> token_to_id_;
     
     bool loadGGUF(const std::string& path);
+    bool loadModelWeights();
     bool loadTokenizer();
     std::vector<int> tokenize(const std::string& text);
     std::string detokenize(const std::vector<int>& tokens);
+    std::string performRealInference(const std::vector<int>& input_tokens, int max_tokens, float temperature, const std::string& prompt);
+    float convertF16ToF32(uint16_t f16);
+    void applyAttention(std::vector<float>& hidden_state, int layer);
+    void applyFeedForward(std::vector<float>& hidden_state, int layer);
+    void computeLogits(const std::vector<float>& hidden_state, std::vector<float>& logits);
+    int sampleFromLogits(const std::vector<float>& logits, float temperature);
+    std::string generateFallbackCode();
+    std::string generateIntelligentCode(const std::string& prompt);
     
 public:
     MinimalLlama();

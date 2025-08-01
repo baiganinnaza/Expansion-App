@@ -41,16 +41,44 @@ class LLMInference @Inject constructor(
             // Build complete prompt
             val fullPrompt = promptProcessor.buildPrompt(systemPrompt, userPrompt)
             
-            // Generate response using the model with timeout
+            // Generate response using the model with timeout and memory management
             val rawResponse = kotlinx.coroutines.withTimeoutOrNull(45000L) { // 45 second timeout
                 try {
+                    // Force garbage collection before generation
+                    System.gc()
+                    kotlinx.coroutines.delay(200)
+                    
+                    // Reduce parameters for mobile devices to prevent OOM
+                    val optimizedMaxTokens = minOf(maxTokens, getMaxTokensForDevice())
+                    val optimizedPrompt = if (fullPrompt.length > 1000) {
+                        fullPrompt.take(1000) + "..."
+                    } else fullPrompt
+                    
+                    Log.d(TAG, "Starting generation with ${optimizedMaxTokens} max tokens")
+                    
                     modelManager.generateText(
-                        prompt = fullPrompt,
-                        maxTokens = maxTokens,
+                        prompt = optimizedPrompt,
+                        maxTokens = optimizedMaxTokens,
                         temperature = temperature,
                         topK = topK,
                         topP = topP
                     )
+                } catch (e: OutOfMemoryError) {
+                    Log.e(TAG, "OutOfMemory during generation", e)
+                    System.gc()
+                    // Retry with minimal parameters
+                    try {
+                        Log.w(TAG, "Retrying with minimal parameters after OOM")
+                        modelManager.generateText(
+                            prompt = fullPrompt.take(500) + "...",
+                            maxTokens = 64, // Very small
+                            temperature = temperature,
+                            topK = topK,
+                            topP = topP
+                        )
+                    } catch (e2: OutOfMemoryError) {
+                        "Error: Insufficient memory for AI generation on this device"
+                    }
                 } catch (e: Exception) {
                     Log.e(TAG, "Model generation failed", e)
                     "Error: Model generation failed - ${e.message}"
@@ -146,6 +174,23 @@ class LLMInference @Inject constructor(
         } catch (e: Exception) {
             Log.e(TAG, "Error in chat generation", e)
             "Error in chat: ${e.message}"
+        }
+    }
+    
+    private fun getMaxTokensForDevice(): Int {
+        val runtime = Runtime.getRuntime()
+        val maxMemory = runtime.maxMemory() / (1024 * 1024) // MB
+        val totalMemory = runtime.totalMemory() / (1024 * 1024)
+        val freeMemory = runtime.freeMemory() / (1024 * 1024)
+        val availableMemory = maxMemory - totalMemory + freeMemory
+        
+        return when {
+            availableMemory < 200 -> 32   // Critical memory - very short responses
+            availableMemory < 400 -> 64   // Low memory - short responses  
+            availableMemory < 800 -> 128  // Limited memory - medium responses
+            else -> 256               // Normal memory - longer responses
+        }.also {
+            Log.d(TAG, "Available memory: ${availableMemory}MB, using maxTokens: $it")
         }
     }
 }
