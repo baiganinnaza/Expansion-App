@@ -168,6 +168,9 @@ dependencies {
 
     // Speech Recognition
     implementation("com.google.android.gms:play-services-mlkit-text-recognition:19.0.0")
+    
+    // MediaPipe LLM for AI inference (replacing custom llama)
+    implementation("com.google.mediapipe:tasks-genai:0.10.24")
 
     // Testing
     testImplementation("junit:junit:4.13.2")

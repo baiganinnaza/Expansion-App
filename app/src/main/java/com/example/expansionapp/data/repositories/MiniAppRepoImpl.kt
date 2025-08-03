@@ -17,13 +17,21 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import java.io.File
 import javax.inject.Inject
+import com.google.gson.Gson
+import android.content.Context
 
 class MiniAppRepositoryImpl @Inject constructor(
     private val miniAppDao: MiniAppDao,
     private val componentDao: ComponentDao,
-    private val fileManager: LocalFileManager
+    private val fileManager: LocalFileManager,
+    private val context: Context,
+    private val gson: Gson
     // @IoDispatcher private val ioDispatcher: CoroutineDispatcher
 ) : MiniAppRepository {
+    
+    private val miniAppsDir = File(context.filesDir, "generated_apps").apply {
+        if (!exists()) mkdirs()
+    }
 
     override fun getAllMiniApps(): Flow<List<MiniApp>> {
         return miniAppDao.getAllMiniApps().map { entities ->
@@ -35,6 +43,20 @@ class MiniAppRepositoryImpl @Inject constructor(
     }
 
     override suspend fun getMiniAppById(id: String): MiniApp? = withContext(Dispatchers.IO) {
+        // First try to load from JSON
+        try {
+            val file = File(miniAppsDir, "$id.json")
+            if (file.exists()) {
+                val json = file.readText()
+                val miniApp = gson.fromJson(json, MiniApp::class.java)
+                android.util.Log.d("MiniAppRepository", "Loaded MiniApp $id with ${miniApp.components.size} components from JSON")
+                return@withContext miniApp
+            }
+        } catch (e: Exception) {
+            android.util.Log.w("MiniAppRepository", "Failed to load MiniApp $id from JSON, trying database", e)
+        }
+        
+        // Fallback to database
         val entity = miniAppDao.getMiniAppById(id) ?: return@withContext null
         val components = componentDao.getComponentsForApp(id)
         entity.toDomainModel(components.map { it.toDomainModel() })
@@ -42,20 +64,30 @@ class MiniAppRepositoryImpl @Inject constructor(
 
     override suspend fun saveMiniApp(miniApp: MiniApp): Boolean = withContext(Dispatchers.IO) {
         try {
-            // Save to database
-            miniAppDao.insertMiniApp(miniApp.toEntity())
+            // Use JSON storage for generated apps
+            val file = File(miniAppsDir, "${miniApp.id}.json")
+            val json = gson.toJson(miniApp)
+            file.writeText(json)
+            android.util.Log.d("MiniAppRepository", "Saved MiniApp ${miniApp.id} with ${miniApp.components.size} components to JSON")
+            
+            // Also save to Room database for compatibility
+            try {
+                miniAppDao.insertMiniApp(miniApp.toEntity())
 
-            // Save components
-            miniApp.components.forEach { component ->
-                componentDao.insertComponent(component.toEntity(miniApp.id))
+                // Save components
+                miniApp.components.forEach { component ->
+                    componentDao.insertComponent(component.toEntity(miniApp.id))
+                }
+
+                // Save code files
+                saveMiniAppFiles(miniApp)
+            } catch (e: Exception) {
+                android.util.Log.w("MiniAppRepository", "Room database save failed, but JSON save succeeded", e)
             }
-
-            // Save code files
-            saveMiniAppFiles(miniApp)
 
             true
         } catch (e: Exception) {
-            e.printStackTrace()
+            android.util.Log.e("MiniAppRepository", "Failed to save MiniApp ${miniApp.id}", e)
             false
         }
     }

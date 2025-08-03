@@ -76,12 +76,16 @@ object DataModule {
     fun provideMiniAppRepository(
         miniAppDao: MiniAppDao,
         componentDao: ComponentDao,
-        fileManager: LocalFileManager
+        fileManager: LocalFileManager,
+        @ApplicationContext context: Context,
+        gson: Gson
     ): MiniAppRepository {
         return MiniAppRepositoryImpl(
             miniAppDao = miniAppDao,
             componentDao = componentDao,
-            fileManager = fileManager
+            fileManager = fileManager,
+            context = context,
+            gson = gson
         )
     }
 
@@ -92,14 +96,16 @@ object DataModule {
         @ApplicationContext context: Context,
         templateRepository: TemplateRepository,
         llmInference: LLMInference,
-        modelDownloader: ModelDownloader
+        modelDownloader: ModelDownloader,
+        miniAppRepository: MiniAppRepository
     ): AIRepository {
         return AIRepositoryImpl(
             preferences = preferences,
             context = context,
             templateRepository = templateRepository,
             llmInference = llmInference,
-            modelDownloader = modelDownloader
+            modelDownloader = modelDownloader,
+            miniAppRepository = miniAppRepository
         )
     }
 

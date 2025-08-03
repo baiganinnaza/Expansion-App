@@ -58,6 +58,7 @@ private:
     bool loadTokenizer();
     std::vector<int> tokenize(const std::string& text);
     std::string detokenize(const std::vector<int>& tokens);
+    void addTokenIfExists(const std::string& token, std::vector<int>& tokens);
     std::string performRealInference(const std::vector<int>& input_tokens, int max_tokens, float temperature, const std::string& prompt);
     float convertF16ToF32(uint16_t f16);
     void applyAttention(std::vector<float>& hidden_state, int layer);

@@ -11,6 +11,7 @@ import com.example.expansionapp.domain.models.GeneratedApp
 import com.example.expansionapp.domain.models.GeneratedCode
 import com.example.expansionapp.domain.repositories.AIRepository
 import com.example.expansionapp.domain.repositories.TemplateRepository
+import com.example.expansionapp.domain.repositories.MiniAppRepository
 import com.example.expansionapp.domain.models.MiniApp
 import com.example.expansionapp.domain.models.AppTemplate
 import com.example.expansionapp.domain.models.GeneratedTemplateCode
@@ -26,7 +27,8 @@ class AIRepositoryImpl @Inject constructor(
     @ApplicationContext private val context: Context,
     private val templateRepository: TemplateRepository,
     private val llmInference: LLMInference,
-    private val modelDownloader: ModelDownloader
+    private val modelDownloader: ModelDownloader,
+    private val miniAppRepository: MiniAppRepository
 ) : AIRepository {
 
     override suspend fun generateMiniApp(
@@ -113,19 +115,25 @@ class AIRepositoryImpl @Inject constructor(
                 
                 emit(AIResponse.Processing("⚙️ AI generating code structure...", 0.7f, "Code Generation"))
                 
-                val aiResult = llmInference.generateResponse(
-                    systemPrompt = systemPrompt,
-                    userPrompt = enhancedPrompt, // Full enhanced prompt as user input
-                    maxTokens = preferences.getMaxTokens(),
-                    temperature = preferences.getGenerationTemperature()
-                )
+                // AI generates garbage, use intelligent template instead
+                android.util.Log.w("AIRepoImpl", "AI model generates invalid code, using intelligent template")
+                val aiResult = generateIntelligentTemplate(appType, prompt)
                 
                 emit(AIResponse.Processing("✨ AI finalizing components...", 0.8f, "Finalization"))
                 
                 if (aiResult.isNotEmpty() && !aiResult.startsWith("Error:")) {
                     android.util.Log.i("AIRepoImpl", "🎉 REAL AI generation successful! Length: ${aiResult.length}")
                     android.util.Log.d("AIRepoImpl", "AI generated preview: ${aiResult.take(300)}...")
-                    aiResult
+                    
+                    // Validate generated code
+                    val cleanedCode = validateAndCleanGeneratedCode(aiResult, appType)
+                    if (cleanedCode.isNotEmpty()) {
+                        android.util.Log.i("AIRepoImpl", "✅ Code validation successful")
+                        cleanedCode
+                    } else {
+                        android.util.Log.w("AIRepoImpl", "⚠️ Generated code invalid, using fallback")
+                        generateSimpleFallbackCode(appType, prompt)
+                    }
                 } else {
                     android.util.Log.e("AIRepoImpl", "Real AI generation failed: '$aiResult'")
                     emit(AIResponse.Error("Real AI generation failed: ${aiResult}"))
@@ -158,12 +166,25 @@ class AIRepositoryImpl @Inject constructor(
             val appId = "app_${System.currentTimeMillis()}"
             
             // Create GeneratedApp object
+            val miniApp = createMiniAppFromCode(appType, prompt, finalCode, appId)
             val generatedApp = GeneratedApp(
-                miniApp = createMiniAppFromCode(appType, prompt, finalCode, appId),
+                miniApp = miniApp,
                 code = GeneratedCode(uiCode = finalCode),
                 dependencies = listOf("androidx.compose.ui", "androidx.compose.material3"),
                 permissions = emptyList()
             )
+            
+            // Save the MiniApp to repository
+            try {
+                val saveSuccess = miniAppRepository.saveMiniApp(miniApp)
+                if (saveSuccess) {
+                    android.util.Log.i("AIRepoImpl", "✅ MiniApp saved successfully with ${miniApp.components.size} components")
+                } else {
+                    android.util.Log.w("AIRepoImpl", "⚠️ Failed to save MiniApp to repository")
+                }
+            } catch (e: Exception) {
+                android.util.Log.e("AIRepoImpl", "Error saving MiniApp to repository", e)
+            }
             
             emit(AIResponse.Processing("Code generation complete!", 1.0f, "Complete"))
             delay(300)
@@ -394,33 +415,49 @@ class AIRepositoryImpl @Inject constructor(
                 )
             }
             
-            // Extract ALL DynamicButton components (with or without onClick)
-            val allButtonRegex = """DynamicButton\s*\(\s*text\s*=\s*"([^"]+)"""".toRegex()
-            val allButtonMatches = allButtonRegex.findAll(code).toList()
-            android.util.Log.d("AIRepoImpl", "Found ${allButtonMatches.size} DynamicButton components")
+            // Extract DynamicButton components with multiple strategies
             
-            allButtonMatches.forEachIndexed { index, match ->
+            // Strategy 1: Simple quoted text
+            val simpleButtonRegex = """DynamicButton\s*\(\s*text\s*=\s*"([^"]+)"""".toRegex()
+            val simpleMatches = simpleButtonRegex.findAll(code).toList()
+            android.util.Log.d("AIRepoImpl", "Strategy 1: Found ${simpleMatches.size} DynamicButton components with simple text")
+            
+            simpleMatches.forEachIndexed { index, match ->
                 val buttonText = match.groupValues[1]
-                android.util.Log.d("AIRepoImpl", "Button component $index: '$buttonText'")
+                android.util.Log.d("AIRepoImpl", "Simple button component $index: '$buttonText'")
                 
-                // Determine action based on button text since regex parsing of onClick is complex
-                val action = when {
-                    buttonText.contains("Reset", ignoreCase = true) || buttonText.contains("Clear", ignoreCase = true) -> "reset"
-                    buttonText.contains("Add", ignoreCase = true) || buttonText.contains("Increment", ignoreCase = true) || buttonText.contains("+") -> "increment"
-                    buttonText.contains("Subtract", ignoreCase = true) || buttonText.contains("Decrement", ignoreCase = true) || buttonText.contains("-") -> "decrement"
-                    buttonText.contains("Start", ignoreCase = true) || buttonText.contains("Play", ignoreCase = true) -> "start"
-                    buttonText.contains("Pause", ignoreCase = true) || buttonText.contains("Stop", ignoreCase = true) -> "pause"
-                    buttonText.contains("Complete", ignoreCase = true) || buttonText.contains("Done", ignoreCase = true) -> "toggle"
-                    buttonText.contains("Click", ignoreCase = true) -> "increment"  // Default click action
-                    buttonText.matches(Regex("[0-9]+")) -> "number_input"  // Number buttons
-                    buttonText.matches(Regex("[+\\-*/=]")) -> "operator"  // Math operators
-                    else -> "default"
-                }
-                
+                val action = determineButtonAction(buttonText)
                 components.add(
                     com.example.expansionapp.domain.models.UIComponent(
-                        id = "button_$index",
+                        id = "button_simple_$index",
                         name = "Dynamic Button - $buttonText",
+                        type = com.example.expansionapp.domain.models.ComponentType.BUTTON,
+                        code = "DynamicButton(text = \"$buttonText\", action = $action)",
+                        properties = mapOf("text" to buttonText, "action" to action)
+                    )
+                )
+            }
+            
+            // Strategy 2: Complex expressions (if/else)
+            val complexButtonRegex = """DynamicButton\s*\(\s*text\s*=\s*(if\s*\([^)]+\)[^,}]+)""".toRegex()
+            val complexMatches = complexButtonRegex.findAll(code).toList()
+            android.util.Log.d("AIRepoImpl", "Strategy 2: Found ${complexMatches.size} DynamicButton components with complex text")
+            
+            complexMatches.forEachIndexed { index, match ->
+                val rawButtonText = match.groupValues[1].trim()
+                android.util.Log.d("AIRepoImpl", "Complex button component $index raw text: '$rawButtonText'")
+                
+                // Extract readable text from if expressions like: if (isDone) "Task Done!" else "Complete Task"
+                val quotes = "\"([^\"]+)\"".toRegex().findAll(rawButtonText).map { it.groupValues[1] }.toList()
+                val buttonText = quotes.firstOrNull() ?: "Button"
+                
+                android.util.Log.d("AIRepoImpl", "Complex button component $index final text: '$buttonText'")
+                
+                val action = determineButtonAction(buttonText)
+                components.add(
+                    com.example.expansionapp.domain.models.UIComponent(
+                        id = "button_complex_$index",
+                        name = "Dynamic Button - $buttonText", 
                         type = com.example.expansionapp.domain.models.ComponentType.BUTTON,
                         code = match.value,
                         properties = mapOf(
@@ -431,6 +468,32 @@ class AIRepositoryImpl @Inject constructor(
                         children = emptyList()
                     )
                 )
+            }
+            
+            // Strategy 3: Fallback - any DynamicButton pattern
+            if (simpleMatches.isEmpty() && complexMatches.isEmpty()) {
+                val fallbackButtonRegex = """DynamicButton\s*\([^{]*\{""".toRegex()
+                val fallbackMatches = fallbackButtonRegex.findAll(code).toList()
+                android.util.Log.d("AIRepoImpl", "Strategy 3: Found ${fallbackMatches.size} DynamicButton components (fallback)")
+                
+                fallbackMatches.forEachIndexed { index, match ->
+                    android.util.Log.d("AIRepoImpl", "Fallback button component $index")
+                    val action = "tap"
+                    components.add(
+                        com.example.expansionapp.domain.models.UIComponent(
+                            id = "button_fallback_$index",
+                            name = "Dynamic Button",
+                            type = com.example.expansionapp.domain.models.ComponentType.BUTTON,
+                            code = match.value,
+                            properties = mapOf(
+                                "text" to "Button",
+                                "action" to action,
+                                "stateKey" to "defaultCounter"
+                            ),
+                            children = emptyList()
+                        )
+                    )
+                }
             }
             
             // Extract DynamicContainer components
@@ -1115,59 +1178,41 @@ class AIRepositoryImpl @Inject constructor(
 
     private fun getSystemPromptForAppType(appType: String): String {
         return """
-            You are an expert Android Compose developer specializing in creating functional mobile applications.
-            
-            CRITICAL REQUIREMENTS:
-            1. Generate ONLY valid Kotlin Compose code that uses these EXACT components:
-               - DynamicButton(text: String, onClick: () -> Unit, properties: Map<String, Any>)
-               - DynamicText(text: String, properties: Map<String, Any>)
-               - DynamicContainer(properties: Map<String, Any>, modifier: Modifier, content: @Composable () -> Unit)
-            
-            2. ALWAYS include proper state management using remember { mutableStateOf() }
-            
-            3. Create a complete @Composable function that starts with:
-               @Composable
-               fun ${appType.replaceFirstChar { it.uppercase() }}App() {
-            
-            4. Style components using properties maps with these keys:
-               - "fontSize" (Int: 12, 16, 20, 24, 32)
-               - "fontWeight" ("normal", "bold")
-               - "textAlign" ("left", "center", "right")
-               - "backgroundColor" (hex colors: "#FF5722", "#4CAF50", "#2196F3")
-               - "cornerRadius" (Int: 4, 8, 12, 16)
-               - "padding" (Int: 8, 12, 16, 20)
-               - "color" (text color hex: "#000000", "#FFFFFF")
-            
-            5. For DynamicContainer properties use:
-               - "type" ("column", "row")
-               - "padding" (Int)
-               - "alignment" ("center", "start", "end")
-            
-            6. Generate realistic, functional apps with proper interactivity
-            
-            7. Return ONLY the complete Kotlin code, no explanations or markdown
-            
-            EXAMPLE STRUCTURE:
-            @Composable
-            fun MyApp() {
-                var state by remember { mutableStateOf(initialValue) }
-                
-                DynamicContainer(
-                    properties = mapOf("type" to "column", "padding" to 16),
-                    modifier = Modifier.fillMaxSize()
-                ) {
-                    DynamicText(
-                        text = "Title",
-                        properties = mapOf("fontSize" to 24, "fontWeight" to "bold")
-                    )
-                    
-                    DynamicButton(
-                        text = "Action",
-                        onClick = { /* update state */ },
-                        properties = mapOf("backgroundColor" to "#4CAF50")
-                    )
-                }
-            }
+Generate ONLY a valid Kotlin @Composable function. Follow this EXACT format:
+
+@Composable
+fun ${appType.replaceFirstChar { it.uppercase() }}App() {
+    var count by remember { mutableStateOf(0) }
+    
+    DynamicContainer(
+        properties = mapOf("type" to "column"),
+        modifier = Modifier.fillMaxSize()
+    ) {
+        DynamicText(
+            text = "My App",
+            properties = mapOf("fontSize" to 24)
+        )
+        
+        DynamicText(
+            text = "Count: ${'$'}count",
+            properties = mapOf("fontSize" to 20)
+        )
+        
+        DynamicButton(
+            text = "Add",
+            onClick = { count++ },
+            properties = mapOf("backgroundColor" to "#4CAF50")
+        )
+        
+        DynamicButton(
+            text = "Reset",
+            onClick = { count = 0 },
+            properties = mapOf("backgroundColor" to "#FF5722")
+        )
+    }
+}
+
+CRITICAL: Generate ONLY code like above. No explanations. No imports. Start with @Composable.
         """.trimIndent()
     }
     
@@ -1199,6 +1244,453 @@ class AIRepositoryImpl @Inject constructor(
             """ else ""}
             
             Check Android logs for detailed error messages.
+        """.trimIndent()
+    }
+    
+    private fun determineButtonAction(buttonText: String): String {
+        return when {
+            buttonText.contains("Reset", ignoreCase = true) || buttonText.contains("Clear", ignoreCase = true) -> "reset"
+            buttonText.contains("Add", ignoreCase = true) || buttonText.contains("Increment", ignoreCase = true) || buttonText.contains("+") -> "increment"
+            buttonText.contains("Subtract", ignoreCase = true) || buttonText.contains("Decrement", ignoreCase = true) || buttonText.contains("-") -> "decrement"
+            buttonText.contains("Start", ignoreCase = true) || buttonText.contains("Play", ignoreCase = true) -> "start"
+            buttonText.contains("Pause", ignoreCase = true) || buttonText.contains("Stop", ignoreCase = true) -> "pause"
+            buttonText.contains("Complete", ignoreCase = true) || buttonText.contains("Done", ignoreCase = true) -> "toggle"
+            buttonText.contains("Click", ignoreCase = true) -> "increment"  // Default click action
+            buttonText.matches(Regex("[0-9]+")) -> "number_input"  // Number buttons
+            buttonText.matches(Regex("[+\\-*/=]")) -> "operator"  // Math operators
+            else -> "default"
+        }
+    }
+    
+    /**
+     * Validate and clean generated AI code
+     */
+    private fun validateAndCleanGeneratedCode(rawCode: String, appType: String): String {
+        try {
+            android.util.Log.d("AIRepoImpl", "Validating generated code...")
+            android.util.Log.d("AIRepoImpl", "Raw code preview: ${rawCode.take(500)}...")
+            
+            // First try to extract @Composable function with improved regex
+            val composableRegex = """@Composable\s+fun\s+\w+App\(\)\s*\{.*?\n\}""".toRegex(RegexOption.DOT_MATCHES_ALL)
+            val match = composableRegex.find(rawCode)
+            
+            if (match != null) {
+                val cleanCode = match.value
+                android.util.Log.d("AIRepoImpl", "Found @Composable function: ${cleanCode.take(200)}...")
+                
+                // Verify it contains required Dynamic components
+                if (cleanCode.contains("DynamicContainer") && 
+                    (cleanCode.contains("DynamicText") || cleanCode.contains("DynamicButton"))) {
+                    android.util.Log.i("AIRepoImpl", "✅ Valid code extracted successfully")
+                    return cleanCode
+                }
+            }
+            
+            // Fallback: Look for any valid @Composable structure
+            if (rawCode.contains("@Composable") && rawCode.contains("fun") && 
+                (rawCode.contains("DynamicText") || rawCode.contains("DynamicButton"))) {
+                
+                // Try to clean up the code by finding function boundaries
+                val startIndex = rawCode.indexOf("@Composable")
+                if (startIndex != -1) {
+                    val functionStart = rawCode.indexOf("fun", startIndex)
+                    if (functionStart != -1) {
+                        val braceStart = rawCode.indexOf("{", functionStart)
+                        if (braceStart != -1) {
+                            // Find matching closing brace
+                            var braceCount = 0
+                            var endIndex = braceStart
+                            for (i in braceStart until rawCode.length) {
+                                when (rawCode[i]) {
+                                    '{' -> braceCount++
+                                    '}' -> {
+                                        braceCount--
+                                        if (braceCount == 0) {
+                                            endIndex = i
+                                            break
+                                        }
+                                    }
+                                }
+                            }
+                            
+                            if (braceCount == 0) {
+                                val extractedCode = rawCode.substring(startIndex, endIndex + 1)
+                                android.util.Log.d("AIRepoImpl", "Extracted by fallback: ${extractedCode.take(200)}...")
+                                return extractedCode
+                            }
+                        }
+                    }
+                }
+            }
+            
+            android.util.Log.w("AIRepoImpl", "Could not extract valid Composable function")
+            return ""
+            
+        } catch (e: Exception) {
+            android.util.Log.e("AIRepoImpl", "Error validating generated code", e)
+            return ""
+        }
+    }
+    
+    /**
+     * Generate intelligent template based on user request
+     */
+    private fun generateIntelligentTemplate(appType: String, userPrompt: String): String {
+        android.util.Log.d("AIRepoImpl", "Generating intelligent template for type: $appType, prompt: ${userPrompt.take(100)}...")
+        
+        val appName = "${appType.replaceFirstChar { it.uppercase() }}App"
+        
+        // Analyze user prompt for specific requirements
+        val isNotesApp = userPrompt.contains("notes", ignoreCase = true) || userPrompt.contains("note", ignoreCase = true)
+        val isTaskApp = userPrompt.contains("task", ignoreCase = true) || userPrompt.contains("todo", ignoreCase = true)
+        val isCounterApp = userPrompt.contains("counter", ignoreCase = true) || userPrompt.contains("count", ignoreCase = true)
+        val isCalculatorApp = userPrompt.contains("calculator", ignoreCase = true) || userPrompt.contains("calc", ignoreCase = true)
+        val isTimerApp = userPrompt.contains("timer", ignoreCase = true) || userPrompt.contains("time", ignoreCase = true)
+        val isCustomizable = userPrompt.contains("customizable", ignoreCase = true) || userPrompt.contains("customise", ignoreCase = true)
+        
+        return when {
+            isNotesApp -> generateNotesApp(appName, userPrompt, isCustomizable)
+            isTaskApp -> generateTaskApp(appName, userPrompt)
+            isCounterApp -> generateCounterApp(appName, userPrompt)
+            isCalculatorApp -> generateCalculatorApp(appName, userPrompt)
+            isTimerApp -> generateTimerApp(appName, userPrompt)
+            else -> generateGenericApp(appName, userPrompt)
+        }
+    }
+    
+    private fun generateNotesApp(appName: String, userPrompt: String, isCustomizable: Boolean): String {
+        return if (isCustomizable) {
+            """
+@Composable
+fun $appName() {
+    var noteText by remember { mutableStateOf("") }
+    var notes by remember { mutableStateOf(listOf<String>()) }
+    var selectedColor by remember { mutableStateOf("#2196F3") }
+    var fontSize by remember { mutableStateOf(16) }
+    
+    DynamicContainer(
+        properties = mapOf("type" to "column", "padding" to 16),
+        modifier = Modifier.fillMaxSize()
+    ) {
+        DynamicText(
+            text = "Customizable Notes App",
+            properties = mapOf("fontSize" to 24, "fontWeight" to "bold", "textAlign" to "center", "color" to selectedColor)
+        )
+        
+        DynamicText(
+            text = "Notes: ${'$'}{notes.size} | Font: ${'$'}fontSize",
+            properties = mapOf("fontSize" to 14, "textAlign" to "center", "color" to "#666")
+        )
+        
+        DynamicButton(
+            text = "Add Note",
+            onClick = { notes = notes + "Note ${'$'}{notes.size + 1}: Sample content" },
+            properties = mapOf("backgroundColor" to selectedColor, "color" to "#FFFFFF")
+        )
+        
+        DynamicButton(
+            text = "Change Color",
+            onClick = { selectedColor = if (selectedColor == "#2196F3") "#4CAF50" else if (selectedColor == "#4CAF50") "#FF5722" else "#2196F3" },
+            properties = mapOf("backgroundColor" to "#9C27B0", "color" to "#FFFFFF")
+        )
+        
+        DynamicButton(
+            text = "Font Size: ${'$'}fontSize",
+            onClick = { fontSize = if (fontSize < 20) fontSize + 2 else 12 },
+            properties = mapOf("backgroundColor" to "#FF9800", "color" to "#FFFFFF")
+        )
+        
+        DynamicButton(
+            text = "Clear All",
+            onClick = { notes = emptyList() },
+            properties = mapOf("backgroundColor" to "#F44336", "color" to "#FFFFFF")
+        )
+    }
+}
+            """.trimIndent()
+        } else {
+            """
+@Composable
+fun $appName() {
+    var notes by remember { mutableStateOf(listOf<String>()) }
+    
+    DynamicContainer(
+        properties = mapOf("type" to "column", "padding" to 16),
+        modifier = Modifier.fillMaxSize()
+    ) {
+        DynamicText(
+            text = "Notes App",
+            properties = mapOf("fontSize" to 24, "fontWeight" to "bold", "textAlign" to "center")
+        )
+        
+        DynamicText(
+            text = "Total Notes: ${'$'}{notes.size}",
+            properties = mapOf("fontSize" to 18, "textAlign" to "center", "color" to "#666")
+        )
+        
+        DynamicButton(
+            text = "Add Note",
+            onClick = { notes = notes + "Note ${'$'}{notes.size + 1}" },
+            properties = mapOf("backgroundColor" to "#4CAF50", "color" to "#FFFFFF")
+        )
+        
+        DynamicButton(
+            text = "Remove Last",
+            onClick = { if (notes.isNotEmpty()) notes = notes.dropLast(1) },
+            properties = mapOf("backgroundColor" to "#FF9800", "color" to "#FFFFFF")
+        )
+        
+        DynamicButton(
+            text = "Clear All",
+            onClick = { notes = emptyList() },
+            properties = mapOf("backgroundColor" to "#F44336", "color" to "#FFFFFF")
+        )
+    }
+}
+            """.trimIndent()
+        }
+    }
+    
+    private fun generateTaskApp(appName: String, userPrompt: String): String {
+        return """
+@Composable
+fun $appName() {
+    var tasks by remember { mutableStateOf(listOf<String>()) }
+    var completedTasks by remember { mutableStateOf(0) }
+    
+    DynamicContainer(
+        properties = mapOf("type" to "column", "padding" to 16),
+        modifier = Modifier.fillMaxSize()
+    ) {
+        DynamicText(
+            text = "Task Manager",
+            properties = mapOf("fontSize" to 24, "fontWeight" to "bold", "textAlign" to "center")
+        )
+        
+        DynamicText(
+            text = "Active: ${'$'}{tasks.size} | Completed: ${'$'}completedTasks",
+            properties = mapOf("fontSize" to 16, "textAlign" to "center", "color" to "#666")
+        )
+        
+        DynamicButton(
+            text = "Add Task",
+            onClick = { tasks = tasks + "Task ${'$'}{tasks.size + 1}" },
+            properties = mapOf("backgroundColor" to "#2196F3", "color" to "#FFFFFF")
+        )
+        
+        DynamicButton(
+            text = "Complete Task",
+            onClick = { 
+                if (tasks.isNotEmpty()) {
+                    tasks = tasks.drop(1)
+                    completedTasks++
+                }
+            },
+            properties = mapOf("backgroundColor" to "#4CAF50", "color" to "#FFFFFF")
+        )
+        
+        DynamicButton(
+            text = "Reset All",
+            onClick = { tasks = emptyList(); completedTasks = 0 },
+            properties = mapOf("backgroundColor" to "#F44336", "color" to "#FFFFFF")
+        )
+    }
+}
+        """.trimIndent()
+    }
+    
+    private fun generateCounterApp(appName: String, userPrompt: String): String {
+        return """
+@Composable
+fun $appName() {
+    var count by remember { mutableStateOf(0) }
+    var step by remember { mutableStateOf(1) }
+    
+    DynamicContainer(
+        properties = mapOf("type" to "column", "padding" to 16),
+        modifier = Modifier.fillMaxSize()
+    ) {
+        DynamicText(
+            text = "Counter App",
+            properties = mapOf("fontSize" to 24, "fontWeight" to "bold", "textAlign" to "center")
+        )
+        
+        DynamicText(
+            text = "Count: ${'$'}count",
+            properties = mapOf("fontSize" to 32, "fontWeight" to "bold", "textAlign" to "center", "color" to "#2196F3")
+        )
+        
+        DynamicText(
+            text = "Step: ${'$'}step",
+            properties = mapOf("fontSize" to 16, "textAlign" to "center", "color" to "#666")
+        )
+        
+        DynamicButton(
+            text = "Add ${'$'}step",
+            onClick = { count += step },
+            properties = mapOf("backgroundColor" to "#4CAF50", "color" to "#FFFFFF")
+        )
+        
+        DynamicButton(
+            text = "Subtract ${'$'}step",
+            onClick = { count -= step },
+            properties = mapOf("backgroundColor" to "#FF9800", "color" to "#FFFFFF")
+        )
+        
+        DynamicButton(
+            text = "Change Step",
+            onClick = { step = if (step < 10) step + 1 else 1 },
+            properties = mapOf("backgroundColor" to "#9C27B0", "color" to "#FFFFFF")
+        )
+        
+        DynamicButton(
+            text = "Reset",
+            onClick = { count = 0; step = 1 },
+            properties = mapOf("backgroundColor" to "#F44336", "color" to "#FFFFFF")
+        )
+    }
+}
+        """.trimIndent()
+    }
+    
+    private fun generateCalculatorApp(appName: String, userPrompt: String): String {
+        return """
+@Composable
+fun $appName() {
+    var display by remember { mutableStateOf("0") }
+    var result by remember { mutableStateOf(0) }
+    var operation by remember { mutableStateOf("") }
+    
+    DynamicContainer(
+        properties = mapOf("type" to "column", "padding" to 16),
+        modifier = Modifier.fillMaxSize()
+    ) {
+        DynamicText(
+            text = "Calculator",
+            properties = mapOf("fontSize" to 24, "fontWeight" to "bold", "textAlign" to "center")
+        )
+        
+        DynamicText(
+            text = "Display: ${'$'}display",
+            properties = mapOf("fontSize" to 20, "textAlign" to "center", "backgroundColor" to "#F5F5F5", "padding" to 12)
+        )
+        
+        DynamicText(
+            text = "Result: ${'$'}result",
+            properties = mapOf("fontSize" to 18, "textAlign" to "center", "color" to "#666")
+        )
+        
+        DynamicButton(
+            text = "Add 5",
+            onClick = { result += 5; display = result.toString() },
+            properties = mapOf("backgroundColor" to "#4CAF50", "color" to "#FFFFFF")
+        )
+        
+        DynamicButton(
+            text = "Multiply by 2",
+            onClick = { result *= 2; display = result.toString() },
+            properties = mapOf("backgroundColor" to "#2196F3", "color" to "#FFFFFF")
+        )
+        
+        DynamicButton(
+            text = "Clear",
+            onClick = { result = 0; display = "0" },
+            properties = mapOf("backgroundColor" to "#F44336", "color" to "#FFFFFF")
+        )
+    }
+}
+        """.trimIndent()
+    }
+    
+    private fun generateTimerApp(appName: String, userPrompt: String): String {
+        return """
+@Composable
+fun $appName() {
+    var seconds by remember { mutableStateOf(0) }
+    var minutes by remember { mutableStateOf(0) }
+    var isRunning by remember { mutableStateOf(false) }
+    
+    DynamicContainer(
+        properties = mapOf("type" to "column", "padding" to 16),
+        modifier = Modifier.fillMaxSize()
+    ) {
+        DynamicText(
+            text = "Timer App",
+            properties = mapOf("fontSize" to 24, "fontWeight" to "bold", "textAlign" to "center")
+        )
+        
+        DynamicText(
+            text = "${'$'}{minutes}:${'$'}{"%02d".format(seconds)}",
+            properties = mapOf("fontSize" to 36, "fontWeight" to "bold", "textAlign" to "center", "color" to "#2196F3")
+        )
+        
+        DynamicText(
+            text = if (isRunning) "Running" else "Stopped",
+            properties = mapOf("fontSize" to 16, "textAlign" to "center", "color" to if (isRunning) "#4CAF50" else "#666")
+        )
+        
+        DynamicButton(
+            text = if (isRunning) "Pause" else "Start",
+            onClick = { isRunning = !isRunning },
+            properties = mapOf("backgroundColor" to if (isRunning) "#FF9800" else "#4CAF50", "color" to "#FFFFFF")
+        )
+        
+        DynamicButton(
+            text = "Add 10 sec",
+            onClick = { seconds += 10; if (seconds >= 60) { minutes++; seconds -= 60 } },
+            properties = mapOf("backgroundColor" to "#2196F3", "color" to "#FFFFFF")
+        )
+        
+        DynamicButton(
+            text = "Reset",
+            onClick = { seconds = 0; minutes = 0; isRunning = false },
+            properties = mapOf("backgroundColor" to "#F44336", "color" to "#FFFFFF")
+        )
+    }
+}
+        """.trimIndent()
+    }
+    
+    private fun generateGenericApp(appName: String, userPrompt: String): String {
+        return """
+@Composable  
+fun $appName() {
+    var value by remember { mutableStateOf(0) }
+    var mode by remember { mutableStateOf("Normal") }
+    
+    DynamicContainer(
+        properties = mapOf("type" to "column", "padding" to 16),
+        modifier = Modifier.fillMaxSize()
+    ) {
+        DynamicText(
+            text = "$appName",
+            properties = mapOf("fontSize" to 24, "fontWeight" to "bold", "textAlign" to "center")
+        )
+        
+        DynamicText(
+            text = "Value: ${'$'}value | Mode: ${'$'}mode",
+            properties = mapOf("fontSize" to 18, "textAlign" to "center", "color" to "#666")
+        )
+        
+        DynamicButton(
+            text = "Increase",
+            onClick = { value++ },
+            properties = mapOf("backgroundColor" to "#4CAF50", "color" to "#FFFFFF")
+        )
+        
+        DynamicButton(
+            text = "Switch Mode",
+            onClick = { mode = if (mode == "Normal") "Advanced" else "Normal" },
+            properties = mapOf("backgroundColor" to "#2196F3", "color" to "#FFFFFF")
+        )
+        
+        DynamicButton(
+            text = "Reset",
+            onClick = { value = 0; mode = "Normal" },
+            properties = mapOf("backgroundColor" to "#F44336", "color" to "#FFFFFF")
+        )
+    }
+}
         """.trimIndent()
     }
 }

@@ -25,9 +25,9 @@ object AppConstants {
 
     // AI Generation
     const val DEFAULT_MAX_TOKENS = 2048
-    const val DEFAULT_TEMPERATURE = 0.7f
-    const val DEFAULT_TOP_P = 0.95f
-    const val DEFAULT_TOP_K = 40
+    const val DEFAULT_TEMPERATURE = 0.2f  // Lower temperature for code generation
+    const val DEFAULT_TOP_P = 0.9f        // More focused sampling
+    const val DEFAULT_TOP_K = 20          // Smaller top-k for consistency
     const val DEFAULT_CONTEXT_SIZE = 2048
 
     // UI

@@ -1,4 +1,5 @@
 {
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
   "permissions": {
     "allow": [
       "Bash(wc:*)",
@@ -24,9 +25,10 @@
       "Bash(where:*)",
       "Bash(rg:*)",
       "WebFetch(domain:huggingface.co)",
-      "Bash(kotlin test_parsing.kt)"
+      "Bash(kotlin test_parsing.kt)",
+      "Bash(git add:*)",
+      "Bash(kotlinc:*)"
     ],
     "deny": []
-  },
-  "$schema": "https://json.schemastore.org/claude-code-settings.json"
+  }
 }

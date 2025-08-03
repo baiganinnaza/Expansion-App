@@ -34,13 +34,16 @@ class ExpansionApplication : Application() {
         // Create necessary directories
         createAppDirectories()
 
+        // Store original handler before setting new one
+        val originalHandler = Thread.getDefaultUncaughtExceptionHandler()
+        
         // Safe crash reporting that doesn't interfere with normal operation
         Thread.setDefaultUncaughtExceptionHandler { thread, exception ->
             // Log crash details but don't re-throw to prevent crash loops
             logError("Uncaught exception in thread ${thread.name}", exception)
             
-            // Let the default handler take care of it
-            Thread.getDefaultUncaughtExceptionHandler()?.uncaughtException(thread, exception)
+            // Call original handler to prevent infinite recursion
+            originalHandler?.uncaughtException(thread, exception)
         }
     }
 

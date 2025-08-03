@@ -5,48 +5,36 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-// import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
+import com.example.expansionapp.ui.components.DynamicAppRenderer
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MiniAppScreen(
     navController: NavHostController,
     appId: String,
-    viewModel: MiniAppViewModel = viewModel()
+    viewModel: MiniAppViewModel = hiltViewModel()
 ) {
-    var miniApp by remember { mutableStateOf<com.example.expansionapp.domain.models.MiniApp?>(null) }
-    var isLoading by remember { mutableStateOf(true) }
+    val miniAppName by viewModel.miniAppName.collectAsState()
+    val isLoading by viewModel.isLoading.collectAsState()
     var showEditMenu by remember { mutableStateOf(false) }
 
     LaunchedEffect(appId) {
         // Load the generated app
-        isLoading = true
-        try {
-            viewModel.loadMiniApp(appId)
-            miniApp = viewModel.getMiniApp(appId)
-        } catch (e: Exception) {
-            // Fallback to mock data
-            miniApp = com.example.expansionapp.domain.models.MiniApp(
-                id = appId,
-                name = "Sample App",
-                description = "This is a sample mini-app",
-                type = "utility",
-                components = emptyList(),
-                createdAt = System.currentTimeMillis(),
-                lastModified = System.currentTimeMillis()
-            )
-        }
-        isLoading = false
+        viewModel.loadMiniApp(appId)
     }
+    
+    // Get the miniApp from ViewModel
+    val miniApp = viewModel.getMiniApp(appId)
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(miniApp?.name ?: "Loading...") },
+                title = { Text(miniAppName ?: miniApp?.name ?: "Loading...") },
                 navigationIcon = {
                     IconButton(onClick = { navController.popBackStack() }) {
                         Icon(Icons.Default.ArrowBack, contentDescription = "Back")
@@ -121,6 +109,29 @@ fun MiniAppScreen(
                             text = "Components: ${miniApp!!.components.size}",
                             style = MaterialTheme.typography.bodyMedium
                         )
+                        
+                        Spacer(modifier = Modifier.height(16.dp))
+                        
+                        // Render the actual mini-app components
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = CardDefaults.cardColors(
+                                containerColor = MaterialTheme.colorScheme.surfaceVariant
+                            )
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(16.dp)
+                            ) {
+                                Text(
+                                    text = "Mini App Preview",
+                                    style = MaterialTheme.typography.titleMedium
+                                )
+                                Spacer(modifier = Modifier.height(8.dp))
+                                
+                                // Render components using DynamicRenderer
+                                DynamicAppRenderer(miniApp = miniApp!!)
+                            }
+                        }
                     }
                 }
                 else -> {

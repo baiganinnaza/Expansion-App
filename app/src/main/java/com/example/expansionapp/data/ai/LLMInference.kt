@@ -9,7 +9,8 @@ import javax.inject.Singleton
 
 @Singleton
 class LLMInference @Inject constructor(
-    private val modelManager: GemmaModelManager,
+    private val legacyModelManager: GemmaModelManager,
+    private val mediaPipeManager: MediaPipeLLMManager,
     private val promptProcessor: PromptProcessor,
     private val responseParser: ResponseParser
 ) {
@@ -18,6 +19,33 @@ class LLMInference @Inject constructor(
 
     companion object {
         private const val TAG = "LLMInference"
+        private const val USE_MEDIAPIPE = true // Switch to enable MediaPipe LLM
+    }
+    
+    // Create providers lazily
+    private val mediaPipeProvider by lazy { MediaPipeLLMProvider(mediaPipeManager) }
+    private val legacyProvider by lazy { LegacyLLMProvider(legacyModelManager) }
+    
+    private suspend fun getCurrentProvider(): LLMProvider {
+        return if (USE_MEDIAPIPE) {
+            Log.d(TAG, "Attempting to use MediaPipe LLM provider")
+            // Try MediaPipe first, fallback to legacy if it fails
+            try {
+                if (mediaPipeProvider.isModelAvailable() || mediaPipeProvider.loadModel()) {
+                    Log.i(TAG, "Using MediaPipe LLM provider")
+                    mediaPipeProvider
+                } else {
+                    Log.w(TAG, "MediaPipe not available, falling back to legacy GGUF provider")
+                    legacyProvider
+                }
+            } catch (e: Exception) {
+                Log.e(TAG, "MediaPipe provider failed, using legacy GGUF provider", e)
+                legacyProvider
+            }
+        } else {
+            Log.d(TAG, "Using legacy GGUF provider") 
+            legacyProvider
+        }
     }
 
     suspend fun generateResponse(
@@ -29,9 +57,11 @@ class LLMInference @Inject constructor(
         topP: Float = 0.95f
     ): String = withContext(defaultDispatcher) {
         try {
-            if (!modelManager.isModelLoaded()) {
-                Log.w(TAG, "Model not loaded, attempting to load...")
-                if (!modelManager.loadModel()) {
+            val provider = getCurrentProvider()
+            
+            if (!provider.isModelAvailable()) {
+                Log.w(TAG, "Model not available, attempting to load...")
+                if (!provider.loadModel()) {
                     return@withContext "Error: AI model not available"
                 }
             }
@@ -41,22 +71,22 @@ class LLMInference @Inject constructor(
             // Build complete prompt
             val fullPrompt = promptProcessor.buildPrompt(systemPrompt, userPrompt)
             
-            // Generate response using the model with timeout and memory management
+            // Generate response using the selected provider with timeout
             val rawResponse = kotlinx.coroutines.withTimeoutOrNull(45000L) { // 45 second timeout
                 try {
                     // Force garbage collection before generation
                     System.gc()
                     kotlinx.coroutines.delay(200)
                     
-                    // Reduce parameters for mobile devices to prevent OOM
+                    // Optimize parameters for mobile devices
                     val optimizedMaxTokens = minOf(maxTokens, getMaxTokensForDevice())
-                    val optimizedPrompt = if (fullPrompt.length > 1000) {
-                        fullPrompt.take(1000) + "..."
+                    val optimizedPrompt = if (fullPrompt.length > 2000) {
+                        fullPrompt.take(2000) + "..."
                     } else fullPrompt
                     
-                    Log.d(TAG, "Starting generation with ${optimizedMaxTokens} max tokens")
+                    Log.d(TAG, "Starting generation with ${optimizedMaxTokens} max tokens using ${provider.javaClass.simpleName}")
                     
-                    modelManager.generateText(
+                    provider.generateText(
                         prompt = optimizedPrompt,
                         maxTokens = optimizedMaxTokens,
                         temperature = temperature,
@@ -69,9 +99,9 @@ class LLMInference @Inject constructor(
                     // Retry with minimal parameters
                     try {
                         Log.w(TAG, "Retrying with minimal parameters after OOM")
-                        modelManager.generateText(
-                            prompt = fullPrompt.take(500) + "...",
-                            maxTokens = 64, // Very small
+                        provider.generateText(
+                            prompt = fullPrompt.take(800) + "...",
+                            maxTokens = 512, // Smaller but still useful
                             temperature = temperature,
                             topK = topK,
                             topP = topP
@@ -105,9 +135,11 @@ class LLMInference @Inject constructor(
         temperature: Float = 0.3f
     ): String = withContext(defaultDispatcher) {
         try {
-            if (!modelManager.isModelLoaded()) {
-                Log.w(TAG, "Model not loaded, attempting to load...")
-                if (!modelManager.loadModel()) {
+            val provider = getCurrentProvider()
+            
+            if (!provider.isModelAvailable()) {
+                Log.w(TAG, "Model not available, attempting to load...")
+                if (!provider.loadModel()) {
                     return@withContext "Error: AI model not available"
                 }
             }
@@ -118,7 +150,7 @@ class LLMInference @Inject constructor(
             val fullPrompt = promptProcessor.buildStructuredPrompt(systemPrompt, userPrompt, schema)
             
             // Generate response with lower temperature for more consistent structure
-            val rawResponse = modelManager.generateText(
+            val rawResponse = provider.generateText(
                 prompt = fullPrompt,
                 maxTokens = maxTokens,
                 temperature = temperature,
@@ -144,9 +176,11 @@ class LLMInference @Inject constructor(
         temperature: Float = 0.7f
     ): String = withContext(defaultDispatcher) {
         try {
-            if (!modelManager.isModelLoaded()) {
-                Log.w(TAG, "Model not loaded, attempting to load...")
-                if (!modelManager.loadModel()) {
+            val provider = getCurrentProvider()
+            
+            if (!provider.isModelAvailable()) {
+                Log.w(TAG, "Model not available, attempting to load...")
+                if (!provider.loadModel()) {
                     return@withContext "Error: AI model not available"
                 }
             }
@@ -157,7 +191,7 @@ class LLMInference @Inject constructor(
             val chatPrompt = promptProcessor.buildChatPrompt(messages)
             
             // Generate response
-            val rawResponse = modelManager.generateText(
+            val rawResponse = provider.generateText(
                 prompt = chatPrompt,
                 maxTokens = maxTokens,
                 temperature = temperature,
@@ -185,10 +219,10 @@ class LLMInference @Inject constructor(
         val availableMemory = maxMemory - totalMemory + freeMemory
         
         return when {
-            availableMemory < 200 -> 32   // Critical memory - very short responses
-            availableMemory < 400 -> 64   // Low memory - short responses  
-            availableMemory < 800 -> 128  // Limited memory - medium responses
-            else -> 256               // Normal memory - longer responses
+            availableMemory < 200 -> 512   // Critical memory - still decent responses
+            availableMemory < 400 -> 1024  // Low memory - good responses  
+            availableMemory < 800 -> 2048  // Limited memory - very good responses
+            else -> 4096               // Normal memory - excellent responses
         }.also {
             Log.d(TAG, "Available memory: ${availableMemory}MB, using maxTokens: $it")
         }

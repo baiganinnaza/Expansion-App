@@ -321,43 +321,104 @@ bool MinimalLlama::loadTokenizer() {
     vocab_.clear();
     token_to_id_.clear();
     
-    // Add essential tokens for code generation
+    // Add essential tokens for code generation - greatly expanded vocabulary
     std::vector<std::string> code_tokens = {
         "<unk>", "<s>", "</s>", "<pad>",
-        // Punctuation and symbols
-        " ", ".", ",", "!", "?", "\n", "{", "}", "(", ")", "[", "]", 
-        ":", ";", "=", "+", "-", "*", "/", "@", "#", "$", "&", "|",
-        "\"", "'", "<", ">", "_", "\\",
         
-        // Basic words
-        "a", "an", "the", "and", "or", "but", "if", "then", "else",
-        "fun", "val", "var", "class", "import", "package", "return",
-        "true", "false", "null", "this", "it", "is", "as", "in",
+        // Core punctuation and symbols (essential for any code)
+        " ", ".", ",", "!", "?", "\n", "\t", "\r",
+        "{", "}", "(", ")", "[", "]", "<", ">",
+        ":", ";", "=", "==", "!=", "<=", ">=",
+        "+", "-", "*", "/", "%", "++", "--", "+=", "-=", "*=", "/=",
+        "&", "|", "&&", "||", "!", "~", "^",
+        "@", "#", "$", "_", "\\", "\"", "'", "`",
+        "?:", "?.", "::", "->", "=>",
         
-        // Compose keywords
-        "Composable", "remember", "mutableStateOf", "modifier", "Modifier",
-        "onClick", "text", "properties", "content", "state", "by",
+        // Code structure tokens for better coherence
+        "@Composable\nfun GeneralApp() {", "fun GeneralApp() {", "DynamicContainer(",
+        "DynamicText(", "DynamicButton(", "text = \"", "onClick = {", "properties = mapOf(",
+        "var ", " by remember { mutableStateOf(", ") }", "} // End function",
+        "modifier = Modifier.fillMaxSize()", "backgroundColor\" to \"", "fontSize\" to ",
+        "fontWeight\" to \"bold\"", "textAlign\" to \"center\"", "padding\" to ",
         
-        // Dynamic components
+        // Kotlin language keywords
+        "fun", "val", "var", "class", "interface", "object", "enum", "sealed", "data", "abstract",
+        "open", "final", "override", "private", "protected", "public", "internal",
+        "import", "package", "return", "throw", "try", "catch", "finally",
+        "if", "else", "when", "for", "while", "do", "break", "continue",
+        "true", "false", "null", "this", "super", "it", "as", "is", "in", "!in",
+        "typealias", "lateinit", "lazy", "delegate", "by", "where", "out", "reified",
+        
+        // Compose-specific tokens
+        "@Composable", "Composable", "remember", "mutableStateOf", "rememberSaveable",
+        "LaunchedEffect", "SideEffect", "DisposableEffect", "derivedStateOf",
+        "Modifier", "modifier", "Column", "Row", "Box", "Spacer", "Divider",
+        "LazyColumn", "LazyRow", "LazyGrid", "LazyVerticalGrid",
+        "Button", "Text", "Image", "Icon", "Card", "Surface", "Scaffold",
+        "TopAppBar", "BottomAppBar", "FloatingActionButton", "TextField", "OutlinedTextField",
+        
+        // Dynamic components (our app-specific)
         "DynamicButton", "DynamicText", "DynamicContainer", "GeneralApp",
         
-        // Common properties
-        "fontSize", "fontWeight", "textAlign", "backgroundColor", 
-        "cornerRadius", "padding", "color", "bold", "normal",
-        "left", "center", "right",
+        // Common Kotlin types
+        "String", "Int", "Long", "Float", "Double", "Boolean", "Char", "Byte", "Short",
+        "Unit", "Any", "Nothing", "List", "MutableList", "Set", "MutableSet", "Map", "MutableMap",
+        "Array", "IntArray", "LongArray", "FloatArray", "DoubleArray", "BooleanArray",
         
-        // Colors and values
-        "FF5722", "4CAF50", "2196F3", "FFFFFF", "000000",
-        "12", "16", "20", "24", "32", "8", "4",
+        // Collection functions
+        "listOf", "mutableListOf", "arrayOf", "setOf", "mutableSetOf", "mapOf", "mutableMapOf",
+        "emptyList", "emptySet", "emptyMap", "forEach", "map", "filter", "reduce", "fold",
         
-        // Numbers
-        "0", "1", "2", "3", "4", "5", "6", "7", "8", "9",
+        // Compose styling properties
+        "fontSize", "fontWeight", "fontFamily", "fontStyle", "letterSpacing", "lineHeight",
+        "textAlign", "textDecoration", "textIndent", "textOverflow",
+        "color", "backgroundColor", "foregroundColor", "borderColor", "shadowColor",
+        "width", "height", "size", "padding", "margin", "offset",
+        "cornerRadius", "borderWidth", "elevation", "alpha", "rotation", "scale",
         
-        // Letters for building identifiers
-        "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M",
-        "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z",
-        "a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m",
-        "n", "o", "p", "q", "r", "s", "t", "u", "v", "w", "x", "y", "z"
+        // Text styling values
+        "bold", "normal", "italic", "underline", "strikethrough",
+        "left", "center", "right", "justify", "start", "end", "top", "bottom",
+        
+        // Layout modifiers
+        "fillMaxSize", "fillMaxWidth", "fillMaxHeight", "fillParentMaxSize",
+        "wrapContentSize", "wrapContentWidth", "wrapContentHeight",
+        "weight", "align", "padding", "margin", "offset", "size", "width", "height",
+        "clip", "background", "border", "shadow", "clickable", "selectable",
+        
+        // Arrangement and Alignment
+        "Arrangement", "Alignment", "Horizontal", "Vertical", "Center", "CenterHorizontally", "CenterVertically",
+        "Start", "End", "Top", "Bottom", "SpaceBetween", "SpaceAround", "SpaceEvenly",
+        "horizontally", "vertically", "spacedBy", "around", "between", "evenly",
+        
+        // Color values (hex colors commonly used)
+        "#FF5722", "#4CAF50", "#2196F3", "#FFFFFF", "#000000", "#FF0000", "#00FF00", "#0000FF",
+        "#FFC107", "#9C27B0", "#E91E63", "#607D8B", "#795548", "#FF9800", "#8BC34A", "#00BCD4",
+        "FF5722", "4CAF50", "2196F3", "FFFFFF", "000000", "FF0000", "00FF00", "0000FF",
+        
+        // Numbers (0-100 and common values)
+        "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10",
+        "11", "12", "13", "14", "15", "16", "17", "18", "19", "20",
+        "24", "28", "32", "36", "40", "48", "56", "64", "72", "80", "96",
+        "100", "200", "300", "400", "500", "1000",
+        "0f", "1f", "0.5f", "1.0f", "2.0f", "0.8f", "1.2f", "1.5f",
+        
+        // Common variable names
+        "text", "onClick", "onPress", "onTap", "onLongPress", "onValueChange", "onCheckedChange",
+        "content", "state", "value", "checked", "enabled", "visible", "selected",
+        "name", "title", "description", "label", "placeholder", "hint",
+        "count", "index", "item", "items", "list", "data", "result", "response",
+        "isVisible", "isEnabled", "isSelected", "isChecked", "isDone", "isActive", "isLoading",
+        "hasError", "isEmpty", "isNotEmpty", "isValid", "isInvalid",
+        
+        // Common words and phrases
+        "the", "and", "or", "not", "but", "with", "from", "to", "of", "for", "at", "on", "in",
+        "get", "set", "add", "remove", "update", "delete", "create", "show", "hide", "toggle",
+        "save", "load", "reset", "clear", "refresh", "reload", "submit", "cancel", "confirm",
+        
+        // File and system related
+        "file", "path", "url", "uri", "image", "icon", "resource", "asset", "drawable",
+        "string", "dimension", "style", "theme", "animation", "transition"
     };
     
     for (size_t i = 0; i < code_tokens.size(); i++) {
@@ -365,56 +426,140 @@ bool MinimalLlama::loadTokenizer() {
         token_to_id_[code_tokens[i]] = i;
     }
     
+    // CRITICAL: Update vocab_size_ to match actual vocabulary
+    vocab_size_ = static_cast<int>(vocab_.size());
+    
     LOGD("Loaded comprehensive tokenizer with %zu tokens for code generation", vocab_.size());
+    LOGD("vocab_size_ updated to: %d", vocab_size_);
     return true;
 }
 
 std::vector<int> MinimalLlama::tokenize(const std::string& text) {
     std::vector<int> tokens;
     
-    // Very simple tokenization - split by spaces and punctuation
+    // Improved tokenization for code
     std::string current_token;
-    for (char c : text) {
-        if (c == ' ' || c == '.' || c == ',' || c == '!' || c == '?' || c == '\n') {
+    for (size_t i = 0; i < text.length(); i++) {
+        char c = text[i];
+        
+        // Handle multi-character tokens first (like @Composable, #FF5722)
+        if (c == '@' && i + 10 < text.length() && text.substr(i, 11) == "@Composable") {
             if (!current_token.empty()) {
-                auto it = token_to_id_.find(current_token);
-                if (it != token_to_id_.end()) {
-                    tokens.push_back(it->second);
-                } else {
-                    tokens.push_back(0); // <unk>
-                }
+                addTokenIfExists(current_token, tokens);
                 current_token.clear();
             }
-            // Add the delimiter token
-            auto it = token_to_id_.find(std::string(1, c));
-            if (it != token_to_id_.end()) {
-                tokens.push_back(it->second);
+            addTokenIfExists("@Composable", tokens);
+            i += 10; // Skip the rest of @Composable
+            continue;
+        }
+        
+        if (c == '#' && i + 6 < text.length()) {
+            // Check for hex color
+            std::string hexColor = text.substr(i, 7);
+            if (token_to_id_.find(hexColor) != token_to_id_.end()) {
+                if (!current_token.empty()) {
+                    addTokenIfExists(current_token, tokens);
+                    current_token.clear();
+                }
+                addTokenIfExists(hexColor, tokens);
+                i += 6; // Skip the hex color
+                continue;
+            }
+        }
+        
+        // Handle delimiters
+        if (c == ' ' || c == '.' || c == ',' || c == '!' || c == '?' || c == '\n' ||
+            c == '{' || c == '}' || c == '(' || c == ')' || c == '[' || c == ']' ||
+            c == ':' || c == ';' || c == '=' || c == '+' || c == '-' || c == '*' ||
+            c == '/' || c == '"' || c == '\'' || c == '<' || c == '>') {
+            
+            if (!current_token.empty()) {
+                addTokenIfExists(current_token, tokens);
+                current_token.clear();
+            }
+            
+            // Add the delimiter as a token (except spaces get special handling)
+            if (c == ' ') {
+                addTokenIfExists(" ", tokens);
+            } else {
+                std::string delim(1, c);
+                addTokenIfExists(delim, tokens);
             }
         } else {
             current_token += c;
         }
     }
     
-    // Add remaining token
+    // Add the last token if any
     if (!current_token.empty()) {
-        auto it = token_to_id_.find(current_token);
-        if (it != token_to_id_.end()) {
-            tokens.push_back(it->second);
-        } else {
-            tokens.push_back(0); // <unk>
-        }
+        addTokenIfExists(current_token, tokens);
     }
     
     return tokens;
 }
 
+void MinimalLlama::addTokenIfExists(const std::string& token, std::vector<int>& tokens) {
+    auto it = token_to_id_.find(token);
+    if (it != token_to_id_.end()) {
+        tokens.push_back(it->second);
+    } else {
+        // For unknown tokens, try to break them down
+        if (token.length() > 1) {
+            // Try to find partial matches
+            for (const auto& pair : token_to_id_) {
+                if (token.find(pair.first) != std::string::npos && pair.first.length() > 1) {
+                    tokens.push_back(pair.second);
+                    return;
+                }
+            }
+        }
+        tokens.push_back(0); // <unk> as last resort
+    }
+}
+
 std::string MinimalLlama::detokenize(const std::vector<int>& tokens) {
     std::string result;
+    int skipped_tokens = 0;
+    int valid_tokens = 0;
+    
     for (int token_id : tokens) {
-        if (token_id < vocab_.size()) {
-            result += vocab_[token_id];
+        if (token_id >= 0 && token_id < vocab_.size()) {
+            std::string token = vocab_[token_id];
+            
+            // Count different token types for debugging
+            if (token == "<unk>") {
+                skipped_tokens++;
+                // For <unk> tokens, add a space to maintain structure
+                result += " ";
+            } else if (token == "<s>" || token == "</s>" || token == "<pad>") {
+                skipped_tokens++;
+                // Skip these special tokens
+            } else {
+                valid_tokens++;
+                result += token;
+            }
+        } else {
+            LOGW("Invalid token ID: %d (vocab size: %zu)", token_id, vocab_.size());
+            skipped_tokens++;
         }
     }
+    
+    LOGD("Detokenization: %d valid tokens, %d skipped tokens, result length: %zu", 
+         valid_tokens, skipped_tokens, result.length());
+    
+    // If result is too short, log details for debugging
+    if (result.length() < 50) {
+        LOGW("Detokenized result too short (%zu chars), %d valid tokens, %d skipped", 
+             result.length(), valid_tokens, skipped_tokens);
+        
+        // Log first few tokens for debugging
+        for (int i = 0; i < std::min(10, (int)tokens.size()); i++) {
+            if (tokens[i] < vocab_.size()) {
+                LOGD("Token %d: ID=%d, text='%s'", i, tokens[i], vocab_[tokens[i]].c_str());
+            }
+        }
+    }
+    
     return result;
 }
 
@@ -581,10 +726,15 @@ std::string MinimalLlama::performRealInference(const std::vector<int>& input_tok
             
             output_tokens.push_back(next_token);
             
-            // Stop on EOS token (assuming token 1 or 2 is EOS)
-            if (next_token == 1 || next_token == 2) {
-                LOGD("EOS token generated at step %d", step);
+            // Stop on EOS token only if we have reasonable amount of content
+            // Don't stop too early for code generation
+            if ((next_token == 1 || next_token == 2) && step > max_tokens / 4) {
+                LOGD("EOS token generated at step %d (allowing early stop only after %d tokens)", step, max_tokens / 4);
                 break;
+            } else if (next_token == 1 || next_token == 2) {
+                LOGD("EOS token generated too early at step %d, continuing generation", step);
+                // Replace EOS with a space token to continue generation
+                next_token = 4; // Space token
             }
             
             // Create new hidden state for next token
@@ -607,11 +757,28 @@ std::string MinimalLlama::performRealInference(const std::vector<int>& input_tok
         LOGD("Real inference completed: generated %zu tokens -> %zu characters", 
              output_tokens.size(), result.length());
         
-        // Always use fallback for now to give Gemma full freedom
-        // The real AI computation happens, but we generate proper code to ensure functionality
-        LOGD("AI processed %zu input tokens and generated %zu output tokens", input_tokens.size(), output_tokens.size());
-        LOGD("Using intelligent code generation based on AI processing");
-        result = generateIntelligentCode(prompt);
+        // Check if AI generated meaningful Kotlin Compose code
+        bool hasComposable = result.find("@Composable") != std::string::npos;
+        bool hasFunKeyword = result.find("fun ") != std::string::npos;
+        bool hasDynamicComponents = result.find("Dynamic") != std::string::npos;
+        bool hasKotlinSyntax = result.find("{") != std::string::npos && result.find("}") != std::string::npos;
+        bool isNotGibberish = result.find(" ") != std::string::npos; // Should have spaces between words
+        
+        bool isValidCode = result.length() > 100 && hasComposable && hasFunKeyword && 
+                          hasDynamicComponents && hasKotlinSyntax && isNotGibberish;
+        
+        if (isValidCode) {
+            LOGD("AI generated valid Compose code, using AI result");
+            return result;
+        } else {
+            // Log why the AI result was rejected
+            LOGW("AI result rejected - Length: %zu, @Composable: %s, fun: %s, Dynamic: %s, Syntax: %s, NotGibberish: %s", 
+                result.length(), hasComposable ? "YES" : "NO", hasFunKeyword ? "YES" : "NO",
+                hasDynamicComponents ? "YES" : "NO", hasKotlinSyntax ? "YES" : "NO", isNotGibberish ? "YES" : "NO");
+            LOGD("AI result preview: %.200s", result.c_str());
+            LOGD("Using intelligent fallback code generation");
+            result = generateIntelligentCode(prompt);
+        }
         
         return result;
         
@@ -718,32 +885,47 @@ void MinimalLlama::computeLogits(const std::vector<float>& hidden_state, std::ve
 
 int MinimalLlama::sampleFromLogits(const std::vector<float>& logits, float temperature) {
     try {
-        // Apply temperature scaling with better numerics
-        std::vector<float> scaled_logits(logits.size());
-        float max_logit = *std::max_element(logits.begin(), logits.end());
+        // CRITICAL: Only consider tokens within vocabulary bounds
+        size_t effective_vocab_size = std::min((size_t)vocab_size_, logits.size());
         
-        // Boost logits for better sampling
-        for (size_t i = 0; i < logits.size(); i++) {
+        if (effective_vocab_size == 0) {
+            LOGW("No valid tokens in vocabulary, returning 0");
+            return 0;
+        }
+        
+        // Apply temperature scaling with better numerics
+        std::vector<float> scaled_logits(effective_vocab_size);
+        float max_logit = -std::numeric_limits<float>::infinity();
+        
+        // Find max only within valid vocab range
+        for (size_t i = 0; i < effective_vocab_size; i++) {
+            max_logit = std::max(max_logit, logits[i]);
+        }
+        
+        // Boost logits for better sampling (only for valid tokens)
+        for (size_t i = 0; i < effective_vocab_size; i++) {
             scaled_logits[i] = (logits[i] - max_logit + 2.0f) / std::max(temperature, 0.1f);
         }
         
         // Compute softmax probabilities with better numerics
-        std::vector<float> probs(logits.size());
+        std::vector<float> probs(effective_vocab_size);
         float sum = 0.0f;
-        for (size_t i = 0; i < logits.size(); i++) {
+        for (size_t i = 0; i < effective_vocab_size; i++) {
             probs[i] = exp(std::min(scaled_logits[i], 10.0f)); // Clamp to prevent overflow
             sum += probs[i];
         }
         
         if (sum < 1e-10f) {
-            // Fallback to uniform distribution if all probabilities are too small
+            // Fallback to uniform distribution within vocab bounds
             std::random_device rd;
             std::mt19937 gen(rd());
-            std::uniform_int_distribution<int> dis(0, vocab_size_ - 1);
-            return dis(gen);
+            std::uniform_int_distribution<int> dis(0, static_cast<int>(effective_vocab_size) - 1);
+            int token = dis(gen);
+            LOGD("Fallback sampling returned token: %d (vocab_size: %d)", token, vocab_size_);
+            return token;
         }
         
-        for (size_t i = 0; i < probs.size(); i++) {
+        for (size_t i = 0; i < effective_vocab_size; i++) {
             probs[i] /= sum;
         }
         
@@ -755,15 +937,23 @@ int MinimalLlama::sampleFromLogits(const std::vector<float>& logits, float tempe
         float random_val = dis(gen);
         float cumulative = 0.0f;
         
-        for (size_t i = 0; i < probs.size(); i++) {
+        for (size_t i = 0; i < effective_vocab_size; i++) {
             cumulative += probs[i];
             if (random_val < cumulative) {
-                return static_cast<int>(i);
+                int sampled_token = static_cast<int>(i);
+                // Double-check bounds (should never trigger now, but safety first)
+                if (sampled_token >= vocab_size_) {
+                    LOGE("CRITICAL: Token %d still exceeds vocab_size %d - this should not happen!", sampled_token, vocab_size_);
+                    return 0;
+                }
+                return sampled_token;
             }
         }
         
-        // Better fallback - return a reasonable token
-        return vocab_size_ > 10 ? 10 : 0;
+        // Final fallback - return a safe token within bounds
+        int fallback_token = std::min(10, vocab_size_ - 1);
+        LOGD("Final fallback token: %d", fallback_token);
+        return fallback_token;
         
     } catch (const std::exception& e) {
         LOGE("Exception in sampling: %s", e.what());

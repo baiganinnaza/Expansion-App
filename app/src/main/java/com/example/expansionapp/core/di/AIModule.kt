@@ -3,10 +3,14 @@ package com.example.expansionapp.core.di
 import android.content.Context
 import com.example.expansionapp.core.constants.AppConstants
 import com.example.expansionapp.data.ai.GemmaModelManager
+import com.example.expansionapp.data.ai.HardwareAccelerationManager
 import com.example.expansionapp.data.ai.LLMInference
+import com.example.expansionapp.data.ai.MediaPipeLLMManager
+import com.example.expansionapp.data.ai.ModelDiscoveryManager
 import com.example.expansionapp.data.ai.ModelDownloader
 import com.example.expansionapp.data.ai.PromptProcessor
 import com.example.expansionapp.data.ai.ResponseParser
+import com.example.expansionapp.data.ai.StructuredCodeParser
 import com.example.expansionapp.data.local.preferences.AppPreferences
 import com.google.gson.Gson
 import dagger.Module
@@ -93,16 +97,61 @@ object AIModule {
     fun provideResponseParser(gson: Gson): ResponseParser {
         return ResponseParser(gson)
     }
+    
+    @Provides
+    @Singleton
+    fun provideModelDiscoveryManager(
+        @ApplicationContext context: Context,
+        appPreferences: AppPreferences
+    ): ModelDiscoveryManager {
+        return ModelDiscoveryManager(context, appPreferences)
+    }
+
+    @Provides
+    @Singleton
+    fun provideHardwareAccelerationManager(
+        @ApplicationContext context: Context
+    ): HardwareAccelerationManager {
+        return HardwareAccelerationManager(context)
+    }
+
+    @Provides
+    @Singleton
+    fun provideStructuredCodeParser(): StructuredCodeParser {
+        return StructuredCodeParser()
+    }
+
+
+
+    @Provides
+    @Singleton
+    fun provideMediaPipeLLMManager(
+        @ApplicationContext context: Context,
+        modelDownloader: ModelDownloader,
+        modelDiscovery: ModelDiscoveryManager,
+        hardwareAcceleration: HardwareAccelerationManager,
+        structuredParser: StructuredCodeParser
+    ): MediaPipeLLMManager {
+        return MediaPipeLLMManager(
+            context = context,
+            modelDownloader = modelDownloader,
+            modelDiscovery = modelDiscovery,
+            hardwareAcceleration = hardwareAcceleration,
+            structuredParser = structuredParser
+        )
+    }
 
     @Provides
     @Singleton
     fun provideLLMInference(
-        modelManager: GemmaModelManager,
+        legacyModelManager: GemmaModelManager,
+        mediaPipeManager: MediaPipeLLMManager,
         promptProcessor: PromptProcessor,
         responseParser: ResponseParser
     ): LLMInference {
         return LLMInference(
-            modelManager = modelManager,
+            legacyModelManager = legacyModelManager,
+            mediaPipeManager = mediaPipeManager,
             promptProcessor = promptProcessor,
             responseParser = responseParser
         )
