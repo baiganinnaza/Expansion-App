@@ -317,11 +317,11 @@ float MinimalLlama::convertF16ToF32(uint16_t f16) {
 }
 
 bool MinimalLlama::loadTokenizer() {
-    // Create a comprehensive tokenizer for Android Compose code generation
+    // Create a comprehensive tokenizer for HTML/CSS/JavaScript web app generation
     vocab_.clear();
     token_to_id_.clear();
     
-    // Add essential tokens for code generation - greatly expanded vocabulary
+    // Add essential tokens for web code generation - HTML/CSS/JavaScript focused
     std::vector<std::string> code_tokens = {
         "<unk>", "<s>", "</s>", "<pad>",
         
@@ -332,93 +332,109 @@ bool MinimalLlama::loadTokenizer() {
         "+", "-", "*", "/", "%", "++", "--", "+=", "-=", "*=", "/=",
         "&", "|", "&&", "||", "!", "~", "^",
         "@", "#", "$", "_", "\\", "\"", "'", "`",
-        "?:", "?.", "::", "->", "=>",
+        "?:", "?.", "=>", "->", "=>",
         
-        // Code structure tokens for better coherence
-        "@Composable\nfun GeneralApp() {", "fun GeneralApp() {", "DynamicContainer(",
-        "DynamicText(", "DynamicButton(", "text = \"", "onClick = {", "properties = mapOf(",
-        "var ", " by remember { mutableStateOf(", ") }", "} // End function",
-        "modifier = Modifier.fillMaxSize()", "backgroundColor\" to \"", "fontSize\" to ",
-        "fontWeight\" to \"bold\"", "textAlign\" to \"center\"", "padding\" to ",
+        // HTML structure tokens for better coherence
+        "<!DOCTYPE html>", "<html lang=\"en\">", "</html>", "<head>", "</head>",
+        "<meta charset=\"UTF-8\">", "<meta name=\"viewport\"", "<title>", "</title>",
+        "<style>", "</style>", "<script>", "</script>", "<body>", "</body>",
+        "<div class=\"", "</div>", "<button onclick=\"", "</button>", "<input type=\"",
+        "<h1>", "</h1>", "<h2>", "</h2>", "<p>", "</p>", "<form>", "</form>",
         
-        // Kotlin language keywords
-        "fun", "val", "var", "class", "interface", "object", "enum", "sealed", "data", "abstract",
-        "open", "final", "override", "private", "protected", "public", "internal",
-        "import", "package", "return", "throw", "try", "catch", "finally",
-        "if", "else", "when", "for", "while", "do", "break", "continue",
-        "true", "false", "null", "this", "super", "it", "as", "is", "in", "!in",
-        "typealias", "lateinit", "lazy", "delegate", "by", "where", "out", "reified",
+        // CSS styling tokens
+        "font-family:", "margin:", "padding:", "background:", "color:", "font-size:",
+        "border-radius:", "box-shadow:", "display:", "flex", "center", "grid",
+        "width:", "height:", "max-width:", "min-height:", "position:", "relative",
+        "absolute", "fixed", "z-index:", "opacity:", "transform:", "transition:",
         
-        // Compose-specific tokens
-        "@Composable", "Composable", "remember", "mutableStateOf", "rememberSaveable",
-        "LaunchedEffect", "SideEffect", "DisposableEffect", "derivedStateOf",
-        "Modifier", "modifier", "Column", "Row", "Box", "Spacer", "Divider",
-        "LazyColumn", "LazyRow", "LazyGrid", "LazyVerticalGrid",
-        "Button", "Text", "Image", "Icon", "Card", "Surface", "Scaffold",
-        "TopAppBar", "BottomAppBar", "FloatingActionButton", "TextField", "OutlinedTextField",
+        // JavaScript keywords
+        "function", "const", "let", "var", "if", "else", "for", "while", "do",
+        "return", "break", "continue", "try", "catch", "finally", "throw",
+        "true", "false", "null", "undefined", "this", "typeof", "instanceof",
+        "new", "delete", "in", "of", "async", "await", "Promise", "class",
         
-        // Dynamic components (our app-specific)
-        "DynamicButton", "DynamicText", "DynamicContainer", "GeneralApp",
+        // Web APIs and DOM
+        "document", "getElementById", "querySelector", "addEventListener",
+        "createElement", "appendChild", "textContent", "innerHTML", "style",
+        "classList", "add", "remove", "toggle", "contains", "getAttribute",
+        "setAttribute", "removeAttribute", "click", "submit", "load", "resize",
         
-        // Common Kotlin types
-        "String", "Int", "Long", "Float", "Double", "Boolean", "Char", "Byte", "Short",
-        "Unit", "Any", "Nothing", "List", "MutableList", "Set", "MutableSet", "Map", "MutableMap",
-        "Array", "IntArray", "LongArray", "FloatArray", "DoubleArray", "BooleanArray",
+        // Common web app components and patterns
+        "onclick=\"", "onchange=\"", "onsubmit=\"", "onload=\"", "addEventListener",
         
-        // Collection functions
-        "listOf", "mutableListOf", "arrayOf", "setOf", "mutableSetOf", "mapOf", "mutableMapOf",
-        "emptyList", "emptySet", "emptyMap", "forEach", "map", "filter", "reduce", "fold",
+        // JavaScript/Web data types and methods
+        "String", "Number", "Boolean", "Object", "Array", "Date", "Math", "JSON",
+        "parseInt", "parseFloat", "isNaN", "isFinite", "encodeURIComponent", "decodeURIComponent",
+        "setTimeout", "setInterval", "clearTimeout", "clearInterval",
         
-        // Compose styling properties
-        "fontSize", "fontWeight", "fontFamily", "fontStyle", "letterSpacing", "lineHeight",
-        "textAlign", "textDecoration", "textIndent", "textOverflow",
-        "color", "backgroundColor", "foregroundColor", "borderColor", "shadowColor",
-        "width", "height", "size", "padding", "margin", "offset",
-        "cornerRadius", "borderWidth", "elevation", "alpha", "rotation", "scale",
+        // Array and Object methods
+        "push", "pop", "shift", "unshift", "splice", "slice", "join", "split",
+        "forEach", "map", "filter", "reduce", "find", "findIndex", "includes",
+        "keys", "values", "entries", "hasOwnProperty", "toString", "valueOf",
         
-        // Text styling values
-        "bold", "normal", "italic", "underline", "strikethrough",
-        "left", "center", "right", "justify", "start", "end", "top", "bottom",
+        // CSS styling properties for web
+        "font-size", "font-weight", "font-family", "font-style", "letter-spacing", "line-height",
+        "text-align", "text-decoration", "text-indent", "text-overflow", "white-space",
+        "color", "background-color", "border-color", "box-shadow",
+        "width", "height", "min-width", "min-height", "max-width", "max-height",
+        "margin", "padding", "border", "border-radius", "opacity", "z-index",
         
-        // Layout modifiers
-        "fillMaxSize", "fillMaxWidth", "fillMaxHeight", "fillParentMaxSize",
-        "wrapContentSize", "wrapContentWidth", "wrapContentHeight",
-        "weight", "align", "padding", "margin", "offset", "size", "width", "height",
-        "clip", "background", "border", "shadow", "clickable", "selectable",
+        // CSS layout and positioning
+        "display", "position", "top", "bottom", "left", "right",
+        "flex", "grid", "block", "inline", "inline-block", "none",
+        "justify-content", "align-items", "align-content", "flex-direction",
+        "flex-wrap", "grid-template-columns", "grid-template-rows", "gap",
         
-        // Arrangement and Alignment
-        "Arrangement", "Alignment", "Horizontal", "Vertical", "Center", "CenterHorizontally", "CenterVertically",
-        "Start", "End", "Top", "Bottom", "SpaceBetween", "SpaceAround", "SpaceEvenly",
-        "horizontally", "vertically", "spacedBy", "around", "between", "evenly",
+        // CSS values and units
+        "px", "em", "rem", "vh", "vw", "%", "auto", "inherit", "initial",
+        "bold", "normal", "italic", "underline", "none", "block", "inline",
+        "center", "left", "right", "justify", "flex-start", "flex-end",
+        "space-between", "space-around", "space-evenly",
         
-        // Color values (hex colors commonly used)
+        // HTML attributes
+        "class", "id", "src", "href", "alt", "title", "placeholder", "value",
+        "type", "name", "onclick", "onchange", "onsubmit", "required", "disabled",
+        "checked", "selected", "readonly", "maxlength", "minlength",
+        
+        // Color values (hex colors commonly used in web)
         "#FF5722", "#4CAF50", "#2196F3", "#FFFFFF", "#000000", "#FF0000", "#00FF00", "#0000FF",
         "#FFC107", "#9C27B0", "#E91E63", "#607D8B", "#795548", "#FF9800", "#8BC34A", "#00BCD4",
-        "FF5722", "4CAF50", "2196F3", "FFFFFF", "000000", "FF0000", "00FF00", "0000FF",
+        "red", "green", "blue", "white", "black", "gray", "yellow", "purple", "orange", "pink",
+        "rgba(", "rgb(", "hsla(", "hsl(", "transparent", "currentColor",
         
-        // Numbers (0-100 and common values)
+        // Numbers and units commonly used in web development
         "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10",
         "11", "12", "13", "14", "15", "16", "17", "18", "19", "20",
         "24", "28", "32", "36", "40", "48", "56", "64", "72", "80", "96",
-        "100", "200", "300", "400", "500", "1000",
-        "0f", "1f", "0.5f", "1.0f", "2.0f", "0.8f", "1.2f", "1.5f",
+        "100", "200", "300", "400", "500", "1000", "0.1", "0.5", "1.0", "2.0",
+        "10px", "20px", "100%", "50vh", "100vw", "1em", "1rem",
         
-        // Common variable names
-        "text", "onClick", "onPress", "onTap", "onLongPress", "onValueChange", "onCheckedChange",
-        "content", "state", "value", "checked", "enabled", "visible", "selected",
-        "name", "title", "description", "label", "placeholder", "hint",
+        // Common web variable names and identifiers
+        "element", "container", "wrapper", "button", "input", "form", "modal", "dialog",
+        "header", "footer", "navigation", "content", "sidebar", "main", "section",
+        "title", "text", "image", "icon", "link", "menu", "dropdown", "tooltip",
+        "value", "checked", "disabled", "hidden", "visible", "active", "hover",
         "count", "index", "item", "items", "list", "data", "result", "response",
-        "isVisible", "isEnabled", "isSelected", "isChecked", "isDone", "isActive", "isLoading",
-        "hasError", "isEmpty", "isNotEmpty", "isValid", "isInvalid",
+        "isVisible", "isActive", "isDisabled", "isChecked", "isSelected", "isValid",
+        "hasClass", "hasAttribute", "isEmpty", "isLoading", "isError",
         
-        // Common words and phrases
+        // Event handlers and functions
+        "onClick", "onChange", "onSubmit", "onLoad", "onResize", "onScroll", "onKeyDown",
+        "onMouseOver", "onMouseOut", "onFocus", "onBlur", "preventDefault", "stopPropagation",
+        "toggleClass", "addClass", "removeClass", "show", "hide", "toggle",
+        "fadeIn", "fadeOut", "slideUp", "slideDown", "animate",
+        
+        // Common words and phrases in web development
         "the", "and", "or", "not", "but", "with", "from", "to", "of", "for", "at", "on", "in",
         "get", "set", "add", "remove", "update", "delete", "create", "show", "hide", "toggle",
         "save", "load", "reset", "clear", "refresh", "reload", "submit", "cancel", "confirm",
+        "validate", "sanitize", "escape", "parse", "stringify", "encode", "decode",
         
-        // File and system related
-        "file", "path", "url", "uri", "image", "icon", "resource", "asset", "drawable",
-        "string", "dimension", "style", "theme", "animation", "transition"
+        // Web technologies and file types
+        "html", "css", "javascript", "json", "xml", "svg", "png", "jpg", "jpeg", "gif",
+        "pdf", "txt", "csv", "api", "url", "uri", "http", "https", "www",
+        "localhost", "domain", "server", "client", "browser", "mobile", "desktop",
+        "responsive", "progressive", "async", "defer", "module", "import", "export"
     };
     
     for (size_t i = 0; i < code_tokens.size(); i++) {
@@ -442,14 +458,14 @@ std::vector<int> MinimalLlama::tokenize(const std::string& text) {
     for (size_t i = 0; i < text.length(); i++) {
         char c = text[i];
         
-        // Handle multi-character tokens first (like @Composable, #FF5722)
-        if (c == '@' && i + 10 < text.length() && text.substr(i, 11) == "@Composable") {
+        // Handle multi-character tokens first (like <!DOCTYPE html>, #FF5722)
+        if (c == '<' && i + 14 < text.length() && text.substr(i, 15) == "<!DOCTYPE html>") {
             if (!current_token.empty()) {
                 addTokenIfExists(current_token, tokens);
                 current_token.clear();
             }
-            addTokenIfExists("@Composable", tokens);
-            i += 10; // Skip the rest of @Composable
+            addTokenIfExists("<!DOCTYPE html>", tokens);
+            i += 14; // Skip the rest of <!DOCTYPE html>
             continue;
         }
         
@@ -757,27 +773,33 @@ std::string MinimalLlama::performRealInference(const std::vector<int>& input_tok
         LOGD("Real inference completed: generated %zu tokens -> %zu characters", 
              output_tokens.size(), result.length());
         
-        // Check if AI generated meaningful Kotlin Compose code
-        bool hasComposable = result.find("@Composable") != std::string::npos;
-        bool hasFunKeyword = result.find("fun ") != std::string::npos;
-        bool hasDynamicComponents = result.find("Dynamic") != std::string::npos;
-        bool hasKotlinSyntax = result.find("{") != std::string::npos && result.find("}") != std::string::npos;
+        // Check if AI generated meaningful HTML web application code
+        bool hasDoctype = result.find("<!DOCTYPE html>") != std::string::npos;
+        bool hasHtmlTag = result.find("<html") != std::string::npos;
+        bool hasHeadTag = result.find("<head>") != std::string::npos;
+        bool hasBodyTag = result.find("<body>") != std::string::npos;
+        bool hasWebSyntax = result.find("<") != std::string::npos && result.find(">") != std::string::npos;
         bool isNotGibberish = result.find(" ") != std::string::npos; // Should have spaces between words
+        bool noAndroidCode = result.find("@Composable") == std::string::npos && 
+                            result.find("fun ") == std::string::npos &&
+                            result.find("DynamicText") == std::string::npos &&
+                            result.find("DynamicButton") == std::string::npos;
         
-        bool isValidCode = result.length() > 100 && hasComposable && hasFunKeyword && 
-                          hasDynamicComponents && hasKotlinSyntax && isNotGibberish;
+        bool isValidWebCode = result.length() > 100 && hasDoctype && hasHtmlTag && 
+                             hasHeadTag && hasBodyTag && hasWebSyntax && isNotGibberish && noAndroidCode;
         
-        if (isValidCode) {
-            LOGD("AI generated valid Compose code, using AI result");
+        if (isValidWebCode) {
+            LOGD("AI generated valid HTML web application code, using AI result");
             return result;
         } else {
             // Log why the AI result was rejected
-            LOGW("AI result rejected - Length: %zu, @Composable: %s, fun: %s, Dynamic: %s, Syntax: %s, NotGibberish: %s", 
-                result.length(), hasComposable ? "YES" : "NO", hasFunKeyword ? "YES" : "NO",
-                hasDynamicComponents ? "YES" : "NO", hasKotlinSyntax ? "YES" : "NO", isNotGibberish ? "YES" : "NO");
+            LOGW("AI web result rejected - Length: %zu, DOCTYPE: %s, HTML: %s, HEAD: %s, BODY: %s, WebSyntax: %s, NotGibberish: %s, NoAndroid: %s", 
+                result.length(), hasDoctype ? "YES" : "NO", hasHtmlTag ? "YES" : "NO",
+                hasHeadTag ? "YES" : "NO", hasBodyTag ? "YES" : "NO", hasWebSyntax ? "YES" : "NO", 
+                isNotGibberish ? "YES" : "NO", noAndroidCode ? "YES" : "NO");
             LOGD("AI result preview: %.200s", result.c_str());
-            LOGD("Using intelligent fallback code generation");
-            result = generateIntelligentCode(prompt);
+            LOGD("Using intelligent web fallback code generation");
+            result = generateIntelligentWebCode(prompt);
         }
         
         return result;
@@ -961,10 +983,10 @@ int MinimalLlama::sampleFromLogits(const std::vector<float>& logits, float tempe
     }
 }
 
-std::string MinimalLlama::generateFallbackCode() {
-    // Generate a complete, working Android Compose application
-    // This ensures the user always gets functional code
-    LOGD("Generating fallback Compose code");
+std::string MinimalLlama::generateFallbackWebCode() {
+    // Generate a complete, working HTML web application
+    // This ensures the user always gets functional web code
+    LOGD("Generating fallback HTML web code");
     
     // Generate different app variants for variety
     static int variant_counter = 0;
@@ -973,204 +995,399 @@ std::string MinimalLlama::generateFallbackCode() {
     std::string fallback_code;
     
     switch (variant_counter) {
-        case 0: // Counter app
-            fallback_code = R"(@Composable
-fun GeneralApp() {
-    var counter by remember { mutableStateOf(0) }
-    var message by remember { mutableStateOf("Hello") }
+        case 0: // Counter web app
+            fallback_code = R"(<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Counter App</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #2196F3 0%, #1976D2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .container {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            text-align: center;
+            max-width: 400px;
+            width: 100%;
+        }
+        .title {
+            color: #333;
+            font-size: 32px;
+            margin-bottom: 20px;
+            font-weight: bold;
+        }
+        .counter {
+            font-size: 48px;
+            color: #2196F3;
+            margin: 30px 0;
+            font-weight: bold;
+        }
+        button {
+            background: #4CAF50;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 18px;
+            border-radius: 10px;
+            cursor: pointer;
+            margin: 10px;
+            transition: all 0.3s ease;
+            font-weight: bold;
+        }
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+        .reset-btn {
+            background: #FF5722;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="title">Counter App</div>
+        <div class="counter" id="counter">0</div>
+        <button onclick="incrementCounter()">Click Me!</button>
+        <button class="reset-btn" onclick="resetCounter()">Reset</button>
+    </div>
     
-    DynamicContainer(
-        properties = mapOf(
-            "backgroundColor" to "#2196F3",
-            "padding" to 16,
-            "cornerRadius" to 12
-        ),
-        modifier = Modifier.fillMaxSize()
-    ) {
-        DynamicText(
-            text = "$message - Count: $counter",
-            properties = mapOf(
-                "fontSize" to 24,
-                "fontWeight" to "bold",
-                "textAlign" to "center",
-                "color" to "#FFFFFF",
-                "padding" to 16
-            )
-        )
+    <script>
+        let count = 0;
+        let messages = ['Hello!', 'Nice!', 'Great!', 'Awesome!'];
+        let messageIndex = 0;
         
-        DynamicButton(
-            text = "Click Me!",
-            onClick = { 
-                counter++
-                message = if (counter % 3 == 0) "Great!" else "Nice!"
-            },
-            properties = mapOf(
-                "backgroundColor" to "#4CAF50",
-                "fontSize" to 18,
-                "fontWeight" to "bold",
-                "cornerRadius" to 8,
-                "padding" to 12,
-                "color" to "#FFFFFF"
-            )
-        )
+        function incrementCounter() {
+            count++;
+            document.getElementById('counter').textContent = count;
+            
+            if (count % 3 === 0) {
+                messageIndex = (messageIndex + 1) % messages.length;
+                showMessage(messages[messageIndex]);
+            }
+        }
         
-        DynamicButton(
-            text = "Reset",
-            onClick = { 
-                counter = 0
-                message = "Hello"
-            },
-            properties = mapOf(
-                "backgroundColor" to "#FF5722",
-                "fontSize" to 16,
-                "cornerRadius" to 8,
-                "padding" to 10,
-                "color" to "#FFFFFF"
-            )
-        )
-    }
-})";
+        function resetCounter() {
+            count = 0;
+            document.getElementById('counter').textContent = count;
+            messageIndex = 0;
+            showMessage('Reset!');
+        }
+        
+        function showMessage(msg) {
+            const title = document.querySelector('.title');
+            const originalText = title.textContent;
+            title.textContent = msg;
+            setTimeout(() => {
+                title.textContent = originalText;
+            }, 1000);
+        }
+        
+        console.log('Counter Web App loaded successfully!');
+    </script>
+</body>
+</html>)";
             break;
             
-        case 1: // Todo app
-            fallback_code = R"(@Composable
-fun GeneralApp() {
-    var taskText by remember { mutableStateOf("") }
-    var tasks by remember { mutableStateOf(0) }
-    var isDone by remember { mutableStateOf(false) }
+        case 1: // Todo web app
+            fallback_code = R"(<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Task Manager</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #4CAF50 0%, #45A049 100%);
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 500px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+        }
+        h1 {
+            text-align: center;
+            color: #4CAF50;
+            margin-bottom: 30px;
+            font-size: 28px;
+        }
+        .stats {
+            text-align: center;
+            font-size: 18px;
+            color: #666;
+            margin-bottom: 20px;
+        }
+        .task-input {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #4CAF50;
+            border-radius: 8px;
+            font-size: 16px;
+            margin-bottom: 15px;
+            box-sizing: border-box;
+        }
+        button {
+            background: #2196F3;
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            font-size: 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            margin: 5px;
+            transition: all 0.3s ease;
+        }
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+        .complete-btn {
+            background: #4CAF50;
+        }
+        .reset-btn {
+            background: #FF5722;
+        }
+        .task-list {
+            margin-top: 20px;
+        }
+        .task-item {
+            padding: 10px;
+            margin: 5px 0;
+            background: #f5f5f5;
+            border-radius: 5px;
+            border-left: 4px solid #4CAF50;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Task Manager</h1>
+        <div class="stats">Tasks completed: <span id="taskCount">0</span></div>
+        
+        <input type="text" class="task-input" id="taskInput" placeholder="Enter a new task..." maxlength="100">
+        
+        <div style="text-align: center;">
+            <button class="complete-btn" onclick="addTask()">Add Task</button>
+            <button onclick="completeTask()">Complete Task</button>
+            <button class="reset-btn" onclick="resetTasks()">Reset All</button>
+        </div>
+        
+        <div class="task-list" id="taskList"></div>
+    </div>
     
-    DynamicContainer(
-        properties = mapOf(
-            "backgroundColor" to "#4CAF50",
-            "padding" to 20,
-            "cornerRadius" to 16
-        ),
-        modifier = Modifier.fillMaxSize()
-    ) {
-        DynamicText(
-            text = "Task Manager",
-            properties = mapOf(
-                "fontSize" to 32,
-                "fontWeight" to "bold",
-                "textAlign" to "center",
-                "color" to "#FFFFFF",
-                "padding" to 20
-            )
-        )
+    <script>
+        let taskCount = 0;
+        let tasks = [];
         
-        DynamicText(
-            text = "Tasks completed: $tasks",
-            properties = mapOf(
-                "fontSize" to 18,
-                "textAlign" to "center",
-                "color" to "#FFFFFF",
-                "padding" to 12
-            )
-        )
+        function addTask() {
+            const input = document.getElementById('taskInput');
+            const taskText = input.value.trim();
+            
+            if (taskText) {
+                tasks.push({text: taskText, completed: false});
+                input.value = '';
+                updateTaskList();
+            }
+        }
         
-        DynamicButton(
-            text = if (isDone) "Task Done!" else "Complete Task",
-            onClick = { 
-                if (!isDone) {
-                    tasks++
-                    isDone = true
-                } else {
-                    isDone = false
+        function completeTask() {
+            if (tasks.length > 0) {
+                const incompleteTasks = tasks.filter(task => !task.completed);
+                if (incompleteTasks.length > 0) {
+                    incompleteTasks[0].completed = true;
+                    taskCount++;
+                    document.getElementById('taskCount').textContent = taskCount;
+                    updateTaskList();
                 }
-            },
-            properties = mapOf(
-                "backgroundColor" to if (isDone) "#FF5722" else "#2196F3",
-                "fontSize" to 20,
-                "fontWeight" to "bold",
-                "cornerRadius" to 12,
-                "padding" to 16,
-                "color" to "#FFFFFF"
-            )
-        )
-    }
-})";
+            }
+        }
+        
+        function resetTasks() {
+            tasks = [];
+            taskCount = 0;
+            document.getElementById('taskCount').textContent = taskCount;
+            updateTaskList();
+        }
+        
+        function updateTaskList() {
+            const listElement = document.getElementById('taskList');
+            listElement.innerHTML = '';
+            
+            tasks.forEach((task, index) => {
+                const taskElement = document.createElement('div');
+                taskElement.className = 'task-item';
+                taskElement.style.opacity = task.completed ? '0.5' : '1';
+                taskElement.style.textDecoration = task.completed ? 'line-through' : 'none';
+                taskElement.textContent = task.text;
+                listElement.appendChild(taskElement);
+            });
+        }
+        
+        // Allow adding tasks by pressing Enter
+        document.getElementById('taskInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                addTask();
+            }
+        });
+        
+        console.log('Task Manager Web App loaded successfully!');
+    </script>
+</body>
+</html>)";
             break;
             
-        case 2: // Color picker app
-            fallback_code = R"(@Composable
-fun GeneralApp() {
-    var selectedColor by remember { mutableStateOf("#FF5722") }
-    var colorName by remember { mutableStateOf("Orange") }
+        case 2: // Color picker web app
+            fallback_code = R"(<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Color Picker</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: #FF5722;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: background-color 0.5s ease;
+        }
+        .container {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+            text-align: center;
+            max-width: 400px;
+            width: 100%;
+        }
+        .title {
+            font-size: 28px;
+            margin-bottom: 20px;
+            font-weight: bold;
+            color: #333;
+        }
+        .color-display {
+            width: 200px;
+            height: 200px;
+            border-radius: 50%;
+            margin: 20px auto;
+            border: 5px solid white;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            background: #FF5722;
+            transition: all 0.5s ease;
+        }
+        button {
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 18px;
+            border-radius: 10px;
+            cursor: pointer;
+            margin: 10px;
+            transition: all 0.3s ease;
+            font-weight: bold;
+            min-width: 100px;
+        }
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+        .blue-btn { background: #2196F3; }
+        .green-btn { background: #4CAF50; }
+        .orange-btn { background: #FF5722; }
+        .purple-btn { background: #9C27B0; }
+        .red-btn { background: #F44336; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="title">Color Picker</div>
+        <div class="color-display" id="colorDisplay"></div>
+        <div id="colorName" style="font-size: 24px; font-weight: bold; color: #666; margin: 20px 0;">Orange</div>
+        
+        <div>
+            <button class="blue-btn" onclick="changeColor('#2196F3', 'Blue')">Blue</button>
+            <button class="green-btn" onclick="changeColor('#4CAF50', 'Green')">Green</button>
+        </div>
+        <div>
+            <button class="orange-btn" onclick="changeColor('#FF5722', 'Orange')">Orange</button>
+            <button class="purple-btn" onclick="changeColor('#9C27B0', 'Purple')">Purple</button>
+        </div>
+        <div>
+            <button class="red-btn" onclick="changeColor('#F44336', 'Red')">Red</button>
+        </div>
+    </div>
     
-    DynamicContainer(
-        properties = mapOf(
-            "backgroundColor" to selectedColor,
-            "padding" to 16,
-            "cornerRadius" to 20
-        ),
-        modifier = Modifier.fillMaxSize()
-    ) {
-        DynamicText(
-            text = "Color: $colorName",
-            properties = mapOf(
-                "fontSize" to 28,
-                "fontWeight" to "bold",
-                "textAlign" to "center",
-                "color" to "#FFFFFF",
-                "padding" to 16
-            )
-        )
+    <script>
+        let currentColor = '#FF5722';
         
-        DynamicButton(
-            text = "Blue",
-            onClick = { 
-                selectedColor = "#2196F3"
-                colorName = "Blue"
-            },
-            properties = mapOf(
-                "backgroundColor" to "#2196F3",
-                "fontSize" to 18,
-                "cornerRadius" to 8,
-                "padding" to 12,
-                "color" to "#FFFFFF"
-            )
-        )
+        function changeColor(color, name) {
+            currentColor = color;
+            document.body.style.backgroundColor = color;
+            document.getElementById('colorDisplay').style.backgroundColor = color;
+            document.getElementById('colorName').textContent = name;
+            
+            // Add a nice animation effect
+            const display = document.getElementById('colorDisplay');
+            display.style.transform = 'scale(1.1)';
+            setTimeout(() => {
+                display.style.transform = 'scale(1)';
+            }, 200);
+        }
         
-        DynamicButton(
-            text = "Green",
-            onClick = { 
-                selectedColor = "#4CAF50"
-                colorName = "Green"
-            },
-            properties = mapOf(
-                "backgroundColor" to "#4CAF50",
-                "fontSize" to 18,
-                "cornerRadius" to 8,
-                "padding" to 12,
-                "color" to "#FFFFFF"
-            )
-        )
+        // Random color on page load
+        const colors = [
+            {color: '#2196F3', name: 'Blue'},
+            {color: '#4CAF50', name: 'Green'},
+            {color: '#FF5722', name: 'Orange'},
+            {color: '#9C27B0', name: 'Purple'},
+            {color: '#F44336', name: 'Red'}
+        ];
         
-        DynamicButton(
-            text = "Orange",
-            onClick = { 
-                selectedColor = "#FF5722"
-                colorName = "Orange"
-            },
-            properties = mapOf(
-                "backgroundColor" to "#FF5722",
-                "fontSize" to 18,
-                "cornerRadius" to 8,
-                "padding" to 12,
-                "color" to "#FFFFFF"
-            )
-        )
-    }
-})";
+        function randomColor() {
+            const randomIndex = Math.floor(Math.random() * colors.length);
+            const selected = colors[randomIndex];
+            changeColor(selected.color, selected.name);
+        }
+        
+        // Double-click for random color
+        document.getElementById('colorDisplay').addEventListener('dblclick', randomColor);
+        
+        console.log('Color Picker Web App loaded successfully!');
+    </script>
+</body>
+</html>)";
             break;
     }
     
-    LOGD("Generated fallback variant %d with %zu characters", variant_counter, fallback_code.length());
+    LOGD("Generated fallback web variant %d with %zu characters", variant_counter, fallback_code.length());
     return fallback_code;
 }
 
-std::string MinimalLlama::generateIntelligentCode(const std::string& prompt) {
-    LOGD("Generating intelligent code based on prompt analysis");
+std::string MinimalLlama::generateIntelligentWebCode(const std::string& prompt) {
+    LOGD("Generating intelligent web application based on prompt analysis");
     
     // Convert prompt to lowercase for analysis
     std::string lower_prompt = prompt;
@@ -1193,9 +1410,6 @@ std::string MinimalLlama::generateIntelligentCode(const std::string& prompt) {
                    lower_prompt.find("time") != std::string::npos ||
                    lower_prompt.find("stopwatch") != std::string::npos;
                    
-    bool is_weather = lower_prompt.find("weather") != std::string::npos || 
-                     lower_prompt.find("temperature") != std::string::npos;
-                     
     bool is_quiz = lower_prompt.find("quiz") != std::string::npos || 
                   lower_prompt.find("question") != std::string::npos ||
                   lower_prompt.find("trivia") != std::string::npos;
@@ -1203,316 +1417,609 @@ std::string MinimalLlama::generateIntelligentCode(const std::string& prompt) {
     std::string generated_code;
     
     if (is_calculator) {
-        LOGD("Generating calculator app based on prompt analysis");
-        generated_code = R"(@Composable
-fun GeneralApp() {
-    var display by remember { mutableStateOf("0") }
-    var operation by remember { mutableStateOf("") }
-    var firstOperand by remember { mutableStateOf(0.0) }
+        LOGD("Generating calculator web app based on prompt analysis");
+        generated_code = R"(<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculator</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #2196F3 0%, #1976D2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .calculator {
+            background: white;
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+            text-align: center;
+            max-width: 400px;
+            width: 100%;
+        }
+        .display {
+            font-size: 32px;
+            color: #2196F3;
+            margin: 20px 0;
+            font-weight: bold;
+            min-height: 50px;
+            background: #f5f5f5;
+            padding: 20px;
+            border-radius: 10px;
+            border: 2px solid #2196F3;
+        }
+        button {
+            background: #4CAF50;
+            color: white;
+            border: none;
+            padding: 20px;
+            font-size: 24px;
+            border-radius: 10px;
+            cursor: pointer;
+            margin: 5px;
+            transition: all 0.3s ease;
+            font-weight: bold;
+            min-width: 70px;
+        }
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+        .operator {
+            background: #FF5722;
+        }
+        .clear {
+            background: #9C27B0;
+        }
+        .button-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="calculator">
+        <h2>Calculator</h2>
+        <div class="display" id="display">0</div>
+        
+        <div class="button-grid">
+            <button class="clear" onclick="clearDisplay()">C</button>
+            <button class="operator" onclick="appendToDisplay('/')">/</button>
+            <button class="operator" onclick="appendToDisplay('*')">*</button>
+            <button class="operator" onclick="deleteLast()">DEL</button>
+            
+            <button onclick="appendToDisplay('7')">7</button>
+            <button onclick="appendToDisplay('8')">8</button>
+            <button onclick="appendToDisplay('9')">9</button>
+            <button class="operator" onclick="appendToDisplay('-')">-</button>
+            
+            <button onclick="appendToDisplay('4')">4</button>
+            <button onclick="appendToDisplay('5')">5</button>
+            <button onclick="appendToDisplay('6')">6</button>
+            <button class="operator" onclick="appendToDisplay('+')">+</button>
+            
+            <button onclick="appendToDisplay('1')">1</button>
+            <button onclick="appendToDisplay('2')">2</button>
+            <button onclick="appendToDisplay('3')">3</button>
+            <button class="operator" onclick="calculate()" rowspan="2">=</button>
+            
+            <button onclick="appendToDisplay('0')" colspan="2">0</button>
+            <button onclick="appendToDisplay('.')">.</button>
+        </div>
+    </div>
     
-    DynamicContainer(
-        properties = mapOf(
-            "backgroundColor" to "#2196F3",
-            "padding" to 16,
-            "cornerRadius" to 12
-        ),
-        modifier = Modifier.fillMaxSize()
-    ) {
-        DynamicText(
-            text = "Calculator: $display",
-            properties = mapOf(
-                "fontSize" to 32,
-                "fontWeight" to "bold",
-                "textAlign" to "center",
-                "color" to "#FFFFFF",
-                "padding" to 20
-            )
-        )
+    <script>
+        let display = document.getElementById('display');
+        let currentInput = '0';
+        let shouldResetDisplay = false;
         
-        DynamicButton(
-            text = "7",
-            onClick = { 
-                display = if (display == "0") "7" else display + "7"
-            },
-            properties = mapOf(
-                "backgroundColor" to "#4CAF50",
-                "fontSize" to 24,
-                "fontWeight" to "bold",
-                "cornerRadius" to 8,
-                "padding" to 16,
-                "color" to "#FFFFFF"
-            )
-        )
+        function updateDisplay() {
+            display.textContent = currentInput;
+        }
         
-        DynamicButton(
-            text = "8",
-            onClick = { 
-                display = if (display == "0") "8" else display + "8"
-            },
-            properties = mapOf(
-                "backgroundColor" to "#4CAF50",
-                "fontSize" to 24,
-                "fontWeight" to "bold",
-                "cornerRadius" to 8,
-                "padding" to 16,
-                "color" to "#FFFFFF"
-            )
-        )
+        function appendToDisplay(value) {
+            if (shouldResetDisplay) {
+                currentInput = '';
+                shouldResetDisplay = false;
+            }
+            
+            if (currentInput === '0' && value !== '.') {
+                currentInput = value;
+            } else {
+                currentInput += value;
+            }
+            updateDisplay();
+        }
         
-        DynamicButton(
-            text = "9",
-            onClick = { 
-                display = if (display == "0") "9" else display + "9"
-            },
-            properties = mapOf(
-                "backgroundColor" to "#4CAF50",
-                "fontSize" to 24,
-                "fontWeight" to "bold",
-                "cornerRadius" to 8,
-                "padding" to 16,
-                "color" to "#FFFFFF"
-            )
-        )
+        function clearDisplay() {
+            currentInput = '0';
+            updateDisplay();
+        }
         
-        DynamicButton(
-            text = "+",
-            onClick = { 
-                firstOperand = display.toDoubleOrNull() ?: 0.0
-                operation = "+"
-                display = "0"
-            },
-            properties = mapOf(
-                "backgroundColor" to "#FF5722",
-                "fontSize" to 24,
-                "fontWeight" to "bold",
-                "cornerRadius" to 8,
-                "padding" to 16,
-                "color" to "#FFFFFF"
-            )
-        )
+        function deleteLast() {
+            if (currentInput.length > 1) {
+                currentInput = currentInput.slice(0, -1);
+            } else {
+                currentInput = '0';
+            }
+            updateDisplay();
+        }
         
-        DynamicButton(
-            text = "=",
-            onClick = { 
-                val secondOperand = display.toDoubleOrNull() ?: 0.0
-                when (operation) {
-                    "+" -> display = (firstOperand + secondOperand).toString()
-                }
-                operation = ""
-            },
-            properties = mapOf(
-                "backgroundColor" to "#FF5722",
-                "fontSize" to 24,
-                "fontWeight" to "bold",
-                "cornerRadius" to 8,
-                "padding" to 16,
-                "color" to "#FFFFFF"
-            )
-        )
+        function calculate() {
+            try {
+                const result = eval(currentInput);
+                currentInput = result.toString();
+                shouldResetDisplay = true;
+                updateDisplay();
+            } catch (error) {
+                currentInput = 'Error';
+                shouldResetDisplay = true;
+                updateDisplay();
+            }
+        }
         
-        DynamicButton(
-            text = "Clear",
-            onClick = { 
-                display = "0"
-                operation = ""
-                firstOperand = 0.0
-            },
-            properties = mapOf(
-                "backgroundColor" to "#FF5722",
-                "fontSize" to 20,
-                "cornerRadius" to 8,
-                "padding" to 12,
-                "color" to "#FFFFFF"
-            )
-        )
-    }
-})";
+        // Keyboard support
+        document.addEventListener('keydown', function(event) {
+            const key = event.key;
+            if (key >= '0' && key <= '9' || key === '.') {
+                appendToDisplay(key);
+            } else if (key === '+' || key === '-' || key === '*' || key === '/') {
+                appendToDisplay(key);
+            } else if (key === 'Enter' || key === '=') {
+                calculate();
+            } else if (key === 'Escape' || key === 'c' || key === 'C') {
+                clearDisplay();
+            } else if (key === 'Backspace') {
+                deleteLast();
+            }
+        });
+        
+        console.log('Calculator Web App loaded successfully!');
+    </script>
+</body>
+</html>)";
         
     } else if (is_timer) {
-        LOGD("Generating timer app based on prompt analysis");
-        generated_code = R"(@Composable
-fun GeneralApp() {
-    var seconds by remember { mutableStateOf(0) }
-    var minutes by remember { mutableStateOf(0) }
-    var isRunning by remember { mutableStateOf(false) }
+        LOGD("Generating timer web app based on prompt analysis");
+        generated_code = R"(<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Timer</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #4CAF50 0%, #45A049 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .timer-container {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+            text-align: center;
+            max-width: 400px;
+            width: 100%;
+        }
+        .timer-display {
+            font-size: 64px;
+            color: #4CAF50;
+            margin: 30px 0;
+            font-weight: bold;
+            font-family: 'Courier New', monospace;
+            background: #f5f5f5;
+            padding: 30px;
+            border-radius: 15px;
+            border: 3px solid #4CAF50;
+        }
+        button {
+            background: #2196F3;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 18px;
+            border-radius: 10px;
+            cursor: pointer;
+            margin: 10px;
+            transition: all 0.3s ease;
+            font-weight: bold;
+            min-width: 120px;
+        }
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+        .start-btn {
+            background: #4CAF50;
+        }
+        .pause-btn {
+            background: #FF9800;
+        }
+        .reset-btn {
+            background: #FF5722;
+        }
+        .lap-btn {
+            background: #9C27B0;
+        }
+        .laps {
+            margin-top: 20px;
+            text-align: left;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        .lap-time {
+            padding: 10px;
+            margin: 5px 0;
+            background: #f5f5f5;
+            border-radius: 5px;
+            border-left: 4px solid #4CAF50;
+        }
+    </style>
+</head>
+<body>
+    <div class="timer-container">
+        <h2>Stopwatch Timer</h2>
+        <div class="timer-display" id="timerDisplay">00:00:00</div>
+        
+        <div>
+            <button id="startPauseBtn" class="start-btn" onclick="toggleTimer()">Start</button>
+            <button class="lap-btn" onclick="addLap()">Lap</button>
+            <button class="reset-btn" onclick="resetTimer()">Reset</button>
+        </div>
+        
+        <div class="laps" id="laps"></div>
+    </div>
     
-    DynamicContainer(
-        properties = mapOf(
-            "backgroundColor" to "#4CAF50",
-            "padding" to 20,
-            "cornerRadius" to 16
-        ),
-        modifier = Modifier.fillMaxSize()
-    ) {
-        DynamicText(
-            text = "Timer",
-            properties = mapOf(
-                "fontSize" to 32,
-                "fontWeight" to "bold",
-                "textAlign" to "center",
-                "color" to "#FFFFFF",
-                "padding" to 20
-            )
-        )
+    <script>
+        let startTime = 0;
+        let elapsedTime = 0;
+        let timerInterval = null;
+        let isRunning = false;
+        let lapCount = 0;
         
-        DynamicText(
-            text = "${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}",
-            properties = mapOf(
-                "fontSize" to 48,
-                "fontWeight" to "bold",
-                "textAlign" to "center",
-                "color" to "#FFFFFF",
-                "padding" to 16
-            )
-        )
+        function formatTime(ms) {
+            const hours = Math.floor(ms / 3600000);
+            const minutes = Math.floor((ms % 3600000) / 60000);
+            const seconds = Math.floor((ms % 60000) / 1000);
+            const centiseconds = Math.floor((ms % 1000) / 10);
+            
+            return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}.${centiseconds.toString().padStart(2, '0')}`;
+        }
         
-        DynamicButton(
-            text = if (isRunning) "Pause" else "Start",
-            onClick = { 
-                isRunning = !isRunning
-                if (isRunning) {
-                    // Timer logic would go here
-                    seconds++
-                    if (seconds >= 60) {
-                        minutes++
-                        seconds = 0
-                    }
-                }
-            },
-            properties = mapOf(
-                "backgroundColor" to if (isRunning) "#FF5722" else "#2196F3",
-                "fontSize" to 24,
-                "fontWeight" to "bold",
-                "cornerRadius" to 12,
-                "padding" to 16,
-                "color" to "#FFFFFF"
-            )
-        )
+        function updateDisplay() {
+            document.getElementById('timerDisplay').textContent = formatTime(elapsedTime);
+        }
         
-        DynamicButton(
-            text = "Reset",
-            onClick = { 
-                seconds = 0
-                minutes = 0
-                isRunning = false
-            },
-            properties = mapOf(
-                "backgroundColor" to "#FF5722",
-                "fontSize" to 20,
-                "cornerRadius" to 8,
-                "padding" to 12,
-                "color" to "#FFFFFF"
-            )
-        )
-    }
-})";
+        function toggleTimer() {
+            const btn = document.getElementById('startPauseBtn');
+            
+            if (!isRunning) {
+                // Start timer
+                startTime = Date.now() - elapsedTime;
+                timerInterval = setInterval(() => {
+                    elapsedTime = Date.now() - startTime;
+                    updateDisplay();
+                }, 10);
+                
+                btn.textContent = 'Pause';
+                btn.className = 'pause-btn';
+                isRunning = true;
+            } else {
+                // Pause timer
+                clearInterval(timerInterval);
+                btn.textContent = 'Start';
+                btn.className = 'start-btn';
+                isRunning = false;
+            }
+        }
+        
+        function resetTimer() {
+            clearInterval(timerInterval);
+            elapsedTime = 0;
+            isRunning = false;
+            lapCount = 0;
+            
+            updateDisplay();
+            document.getElementById('startPauseBtn').textContent = 'Start';
+            document.getElementById('startPauseBtn').className = 'start-btn';
+            document.getElementById('laps').innerHTML = '';
+        }
+        
+        function addLap() {
+            if (isRunning) {
+                lapCount++;
+                const lapTime = formatTime(elapsedTime);
+                const lapsContainer = document.getElementById('laps');
+                
+                const lapElement = document.createElement('div');
+                lapElement.className = 'lap-time';
+                lapElement.textContent = `Lap ${lapCount}: ${lapTime}`;
+                
+                lapsContainer.insertBefore(lapElement, lapsContainer.firstChild);
+            }
+        }
+        
+        // Keyboard support
+        document.addEventListener('keydown', function(event) {
+            switch(event.key) {
+                case ' ':
+                    event.preventDefault();
+                    toggleTimer();
+                    break;
+                case 'r':
+                case 'R':
+                    resetTimer();
+                    break;
+                case 'l':
+                case 'L':
+                    addLap();
+                    break;
+            }
+        });
+        
+        console.log('Timer Web App loaded successfully!');
+        console.log('Keyboard shortcuts: Space = Start/Pause, R = Reset, L = Lap');
+    </script>
+</body>
+</html>)";
         
     } else if (is_quiz) {
-        LOGD("Generating quiz app based on prompt analysis");
-        generated_code = R"(@Composable
-fun GeneralApp() {
-    var currentQuestion by remember { mutableStateOf("What is 2 + 2?") }
-    var score by remember { mutableStateOf(0) }
-    var answered by remember { mutableStateOf(false) }
+        LOGD("Generating quiz web app based on prompt analysis");
+        generated_code = R"(<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz Game</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #FF5722 0%, #E64A19 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .quiz-container {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+            text-align: center;
+            max-width: 600px;
+            width: 100%;
+        }
+        .question {
+            font-size: 24px;
+            color: #333;
+            margin: 30px 0;
+            font-weight: bold;
+        }
+        .score {
+            font-size: 18px;
+            color: #666;
+            margin: 20px 0;
+        }
+        .answer-btn {
+            background: #2196F3;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 18px;
+            border-radius: 10px;
+            cursor: pointer;
+            margin: 10px;
+            transition: all 0.3s ease;
+            font-weight: bold;
+            min-width: 200px;
+            display: block;
+            width: 80%;
+            margin: 10px auto;
+        }
+        .answer-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+        .correct {
+            background: #4CAF50;
+        }
+        .incorrect {
+            background: #FF5722;
+        }
+        .next-btn {
+            background: #9C27B0;
+            margin-top: 20px;
+        }
+        .progress {
+            background: #f0f0f0;
+            border-radius: 10px;
+            padding: 3px;
+            margin: 20px 0;
+        }
+        .progress-bar {
+            background: #4CAF50;
+            height: 20px;
+            border-radius: 7px;
+            transition: width 0.3s ease;
+            width: 0%;
+        }
+    </style>
+</head>
+<body>
+    <div class="quiz-container">
+        <h2>Quiz Challenge</h2>
+        <div class="score">Score: <span id="score">0</span> / <span id="totalQuestions">5</span></div>
+        
+        <div class="progress">
+            <div class="progress-bar" id="progressBar"></div>
+        </div>
+        
+        <div class="question" id="question">Loading...</div>
+        
+        <div id="answers"></div>
+        
+        <button class="answer-btn next-btn" id="nextBtn" onclick="nextQuestion()" style="display: none;">Next Question</button>
+        
+        <div id="result" style="display: none; margin-top: 20px; font-size: 20px; font-weight: bold;"></div>
+    </div>
     
-    DynamicContainer(
-        properties = mapOf(
-            "backgroundColor" to "#FF5722",
-            "padding" to 20,
-            "cornerRadius" to 16
-        ),
-        modifier = Modifier.fillMaxSize()
-    ) {
-        DynamicText(
-            text = "Quiz Time!",
-            properties = mapOf(
-                "fontSize" to 28,
-                "fontWeight" to "bold",
-                "textAlign" to "center",
-                "color" to "#FFFFFF",
-                "padding" to 16
-            )
-        )
+    <script>
+        const questions = [
+            {
+                question: "What is 2 + 2?",
+                answers: ["3", "4", "5", "6"],
+                correct: 1
+            },
+            {
+                question: "What is the capital of France?",
+                answers: ["London", "Berlin", "Paris", "Madrid"],
+                correct: 2
+            },
+            {
+                question: "What is 8 × 7?",
+                answers: ["54", "56", "58", "64"],
+                correct: 1
+            },
+            {
+                question: "Which planet is closest to the Sun?",
+                answers: ["Venus", "Mercury", "Earth", "Mars"],
+                correct: 1
+            },
+            {
+                question: "What is 100 ÷ 4?",
+                answers: ["20", "25", "30", "35"],
+                correct: 1
+            }
+        ];
         
-        DynamicText(
-            text = currentQuestion,
-            properties = mapOf(
-                "fontSize" to 20,
-                "textAlign" to "center",
-                "color" to "#FFFFFF",
-                "padding" to 16
-            )
-        )
+        let currentQuestion = 0;
+        let score = 0;
+        let answered = false;
         
-        DynamicText(
-            text = "Score: $score",
-            properties = mapOf(
-                "fontSize" to 18,
-                "fontWeight" to "bold",
-                "textAlign" to "center",
-                "color" to "#FFFFFF",
-                "padding" to 12
-            )
-        )
+        function loadQuestion() {
+            const q = questions[currentQuestion];
+            document.getElementById('question').textContent = q.question;
+            document.getElementById('score').textContent = score;
+            document.getElementById('totalQuestions').textContent = questions.length;
+            
+            const answersContainer = document.getElementById('answers');
+            answersContainer.innerHTML = '';
+            
+            q.answers.forEach((answer, index) => {
+                const btn = document.createElement('button');
+                btn.className = 'answer-btn';
+                btn.textContent = answer;
+                btn.onclick = () => selectAnswer(index);
+                answersContainer.appendChild(btn);
+            });
+            
+            document.getElementById('nextBtn').style.display = 'none';
+            answered = false;
+            
+            // Update progress bar
+            const progress = (currentQuestion / questions.length) * 100;
+            document.getElementById('progressBar').style.width = progress + '%';
+        }
         
-        DynamicButton(
-            text = "Answer: 4",
-            onClick = { 
-                if (!answered) {
-                    score++
-                    answered = true
-                    currentQuestion = "Correct! Next: What is 5 + 3?"
+        function selectAnswer(selectedIndex) {
+            if (answered) return;
+            
+            answered = true;
+            const q = questions[currentQuestion];
+            const buttons = document.querySelectorAll('.answer-btn:not(.next-btn)');
+            
+            buttons.forEach((btn, index) => {
+                if (index === q.correct) {
+                    btn.className += ' correct';
+                } else if (index === selectedIndex && index !== q.correct) {
+                    btn.className += ' incorrect';
                 }
-            },
-            properties = mapOf(
-                "backgroundColor" to "#4CAF50",
-                "fontSize" to 18,
-                "cornerRadius" to 8,
-                "padding" to 14,
-                "color" to "#FFFFFF"
-            )
-        )
+            });
+            
+            if (selectedIndex === q.correct) {
+                score++;
+                document.getElementById('score').textContent = score;
+            }
+            
+            if (currentQuestion < questions.length - 1) {
+                document.getElementById('nextBtn').style.display = 'block';
+            } else {
+                setTimeout(showResult, 1000);
+            }
+        }
         
-        DynamicButton(
-            text = "Answer: 5",
-            onClick = { 
-                if (!answered) {
-                    answered = true
-                    currentQuestion = "Wrong! Next: What is 5 + 3?"
-                }
-            },
-            properties = mapOf(
-                "backgroundColor" to "#2196F3",
-                "fontSize" to 18,
-                "cornerRadius" to 8,
-                "padding" to 14,
-                "color" to "#FFFFFF"
-            )
-        )
+        function nextQuestion() {
+            currentQuestion++;
+            loadQuestion();
+        }
         
-        DynamicButton(
-            text = "Next Question",
-            onClick = { 
-                answered = false
-                currentQuestion = "What is 10 - 3?"
-            },
-            properties = mapOf(
-                "backgroundColor" to "#FF5722",
-                "fontSize" to 16,
-                "cornerRadius" to 8,
-                "padding" to 12,
-                "color" to "#FFFFFF"
-            )
-        )
-    }
-})";
+        function showResult() {
+            const percentage = Math.round((score / questions.length) * 100);
+            let message = '';
+            
+            if (percentage === 100) {
+                message = '🎉 Perfect! You got all questions right!';
+            } else if (percentage >= 80) {
+                message = '👏 Excellent! Great job!';
+            } else if (percentage >= 60) {
+                message = '👍 Good work! Keep practicing!';
+            } else {
+                message = '📚 Keep learning and try again!';
+            }
+            
+            document.getElementById('question').textContent = 'Quiz Complete!';
+            document.getElementById('answers').innerHTML = '';
+            document.getElementById('nextBtn').style.display = 'none';
+            
+            const resultDiv = document.getElementById('result');
+            resultDiv.innerHTML = `
+                <div>${message}</div>
+                <div style="margin-top: 10px;">Final Score: ${score}/${questions.length} (${percentage}%)</div>
+                <button class="answer-btn" onclick="restartQuiz()" style="margin-top: 20px;">Play Again</button>
+            `;
+            resultDiv.style.display = 'block';
+            
+            // Complete progress bar
+            document.getElementById('progressBar').style.width = '100%';
+        }
+        
+        function restartQuiz() {
+            currentQuestion = 0;
+            score = 0;
+            document.getElementById('result').style.display = 'none';
+            loadQuestion();
+        }
+        
+        // Start the quiz
+        loadQuestion();
+        console.log('Quiz Web App loaded successfully!');
+    </script>
+</body>
+</html>)";
         
     } else {
         // Default to the previous fallback system for other types
-        LOGD("Using fallback system for unrecognized prompt type");
-        return generateFallbackCode();
+        LOGD("Using fallback web system for unrecognized prompt type");
+        return generateFallbackWebCode();
     }
     
-    LOGD("Generated intelligent code with %zu characters", generated_code.length());
+    LOGD("Generated intelligent web code with %zu characters", generated_code.length());
     return generated_code;
 }

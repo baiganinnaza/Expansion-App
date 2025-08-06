@@ -1,129 +1,139 @@
 package com.example.expansionapp.ai.prompts
 
+/**
+ * Web Template Prompts - NO ANDROID CODE
+ * All prompts focused on HTML/CSS/JavaScript web applications
+ */
 object TemplatePrompts {
 
-    const val TRACKER_TEMPLATE = """
-        Create a tracker app with the following structure:
+    const val TRACKER_WEB_TEMPLATE = """
+        Create a web tracker application with the following structure:
         
         FEATURES:
         - Main screen showing current value/count
-        - Add/increment functionality
-        - History view with timestamps
-        - Statistics (daily/weekly/monthly)
-        - Optional: Charts and graphs
-        - Data persistence using Room or DataStore
+        - Add/increment functionality with buttons
+        - History view with timestamps stored in localStorage
+        - Statistics (daily/weekly/monthly charts)
+        - Responsive design for mobile and desktop
+        - Data persistence using browser localStorage
         
-        UI COMPONENTS:
-        - Large display for current value
-        - Action buttons (add, subtract, reset)
-        - Navigation to history/stats
-        - Optional: Settings screen
+        WEB COMPONENTS:
+        - Large display div for current value
+        - Action buttons (add, subtract, reset) with JavaScript events
+        - Navigation sections for history/stats
+        - CSS animations for smooth interactions
+        - Chart.js or Canvas for data visualization
     """
 
-    const val NOTES_TEMPLATE = """
-        Create a notes app with:
+    const val NOTES_WEB_TEMPLATE = """
+        Create a web notes application with:
         
         FEATURES:
         - Create, read, update, delete notes
-        - Search functionality
-        - Categories or tags
-        - Sort by date/title
-        - Optional: Rich text formatting
-        - Optional: Add images
+        - Search functionality with JavaScript
+        - Categories or tags with CSS styling
+        - Sort by date/title with dynamic DOM manipulation
+        - Rich text formatting with contentEditable
+        - Image support with file input
         
-        UI COMPONENTS:
-        - List view of notes
-        - Note editor screen
-        - Search bar
-        - FAB for new note
-        - Category chips
+        WEB COMPONENTS:
+        - Grid/list view of notes using CSS Grid
+        - Note editor with textarea or contentEditable
+        - Search input with live filtering
+        - Floating action button (FAB) for new note
+        - Category chips with CSS pills
+        - Modal dialogs for editing
     """
 
-    const val GAME_TEMPLATE = """
-        Create a simple game with:
+    const val GAME_WEB_TEMPLATE = """
+        Create a web game application with:
         
         FEATURES:
-        - Game logic and rules
-        - Score tracking
-        - Difficulty levels
-        - Sound effects (optional)
-        - High scores
+        - Game logic and rules in JavaScript
+        - Score tracking with localStorage
+        - Difficulty levels with settings menu
+        - Sound effects using Web Audio API
+        - High scores leaderboard
         - Pause/resume functionality
         
-        UI COMPONENTS:
-        - Game board/play area
-        - Score display
-        - Control buttons
-        - Game over dialog
-        - Start/pause menu
+        WEB COMPONENTS:
+        - Canvas element for game board/play area
+        - Score display with dynamic updates
+        - Control buttons with keyboard support
+        - Game over modal dialog
+        - Start/pause menu with CSS animations
+        - Responsive layout for mobile gaming
     """
 
-    const val CALCULATOR_TEMPLATE = """
-        Create a calculator app:
+    const val CALCULATOR_WEB_TEMPLATE = """
+        Create a web calculator application:
         
         FEATURES:
         - Basic operations (+, -, *, /)
         - Clear and delete functions
-        - Decimal support
-        - Operation history
-        - Optional: Scientific functions
-        - Optional: Unit conversion
+        - Decimal support with proper validation
+        - Operation history stored in memory
+        - Keyboard input support
+        - Responsive button layout
         
-        UI COMPONENTS:
-        - Display screen
-        - Number pad
-        - Operation buttons
-        - Clear/delete buttons
-        - History view
+        WEB COMPONENTS:
+        - Display screen with large text
+        - Number pad using CSS Grid
+        - Operation buttons with hover effects
+        - Clear/delete buttons with distinct styling
+        - History dropdown or sidebar
+        - Mobile-optimized touch targets
     """
 
-    const val TODO_TEMPLATE = """
-        Create a todo list app:
+    const val TODO_WEB_TEMPLATE = """
+        Create a web todo list application:
         
         FEATURES:
-        - Add, edit, delete tasks
-        - Mark as complete
-        - Due dates
-        - Priority levels
-        - Categories
-        - Filter and sort options
+        - Add, edit, delete tasks with form handling
+        - Mark as complete with checkboxes
+        - Due dates with date input
+        - Priority levels with color coding
+        - Categories with filtering
+        - Filter and sort options with JavaScript
         
-        UI COMPONENTS:
-        - Task list with checkboxes
-        - Add task dialog/screen
-        - Filter chips
-        - Sort dropdown
-        - Progress indicator
+        WEB COMPONENTS:
+        - Task list with interactive checkboxes
+        - Add task form with validation
+        - Filter buttons with active states
+        - Sort dropdown with options
+        - Progress bar showing completion
+        - Drag and drop for reordering
     """
 
-    const val TIMER_TEMPLATE = """
-        Create a timer/stopwatch app:
+    const val TIMER_WEB_TEMPLATE = """
+        Create a web timer/stopwatch application:
         
         FEATURES:
-        - Timer countdown
-        - Stopwatch
-        - Multiple timers
-        - Notifications
-        - Lap times
-        - Presets
+        - Timer countdown with setInterval
+        - Stopwatch functionality
+        - Multiple timers with tabs
+        - Browser notifications
+        - Lap times tracking
+        - Custom presets
         
-        UI COMPONENTS:
-        - Time display
-        - Start/stop/reset buttons
-        - Preset buttons
-        - Lap times list
-        - Mode switch (timer/stopwatch)
+        WEB COMPONENTS:
+        - Large time display with monospace font
+        - Start/stop/reset buttons with states
+        - Preset buttons grid
+        - Lap times list with scrolling
+        - Mode toggle switch (timer/stopwatch)
+        - Circular progress indicator with CSS
     """
 
-    fun getTemplateByType(appType: String): String {
+    fun getWebTemplateByType(appType: String): String {
         return when (appType.lowercase()) {
-            "tracker" -> TRACKER_TEMPLATE
-            "notes", "notebook" -> NOTES_TEMPLATE
-            "game" -> GAME_TEMPLATE
-            "calculator" -> CALCULATOR_TEMPLATE
-            "todo", "tasks" -> TODO_TEMPLATE
-            "timer", "stopwatch" -> TIMER_TEMPLATE
-            else -> "Create a functional app based on user requirements. Include proper UI, data management, and user interactions."
+            "tracker" -> TRACKER_WEB_TEMPLATE
+            "notes", "notebook" -> NOTES_WEB_TEMPLATE
+            "game" -> GAME_WEB_TEMPLATE
+            "calculator" -> CALCULATOR_WEB_TEMPLATE
+            "todo", "tasks" -> TODO_WEB_TEMPLATE
+            "timer", "stopwatch" -> TIMER_WEB_TEMPLATE
+            else -> "Create a functional web application based on user requirements. Use HTML for structure, CSS for styling, and JavaScript for interactivity. Make it responsive and accessible."
         }
     }
 }

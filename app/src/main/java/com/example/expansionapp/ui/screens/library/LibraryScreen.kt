@@ -1,5 +1,8 @@
 package com.example.expansionapp.ui.screens.library
 
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -12,6 +15,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 // import androidx.hilt.navigation.compose.hiltViewModel
@@ -27,6 +31,18 @@ fun LibraryScreen(
     navController: NavHostController,
     viewModel: LibraryViewModel = viewModel()
 ) {
+    val context = LocalContext.current
+    
+    // Function to open web app URL in browser
+    fun openWebApp(url: String) {
+        try {
+            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+            context.startActivity(intent)
+        } catch (e: Exception) {
+            // Handle error - could show a snackbar or toast
+            android.util.Log.e("LibraryScreen", "Failed to open web app: $url", e)
+        }
+    }
     val miniApps by viewModel.miniApps.collectAsState()
     val searchQuery by viewModel.searchQuery.collectAsState()
     var showFilterMenu by remember { mutableStateOf(false) }
@@ -138,25 +154,13 @@ fun LibraryScreen(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    items(miniApps) { appName ->
-                        Card(
-                            modifier = Modifier.fillMaxWidth(),
-                            onClick = { navController.navigateToMiniApp(appName) }
-                        ) {
-                            Column(
-                                modifier = Modifier.padding(16.dp)
-                            ) {
-                                Text(
-                                    text = appName,
-                                    style = MaterialTheme.typography.titleMedium
-                                )
-                                Text(
-                                    text = "Sample app description",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    maxLines = 2
-                                )
-                            }
-                        }
+                    items(miniApps) { miniApp ->
+                        MiniAppCard(
+                            miniApp = miniApp,
+                            onClick = { navController.navigateToMiniApp(miniApp.id) },
+                            onOpenWebApp = { url -> openWebApp(url) },
+                            modifier = Modifier.fillMaxWidth()
+                        )
                     }
                 }
             }

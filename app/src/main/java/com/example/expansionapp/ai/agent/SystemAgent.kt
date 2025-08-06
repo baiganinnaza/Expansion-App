@@ -1,8 +1,8 @@
 package com.example.expansionapp.ai.agent
 
-import com.example.expansionapp.ai.agent.ActionExecutor
 import com.example.expansionapp.ai.prompts.SystemPrompts
-import com.example.expansionapp.data.ai.LLMInference
+import com.example.expansionapp.data.ai.DirectWebGenerator
+import com.example.expansionapp.data.ai.WebAppPrompts
 import com.example.expansionapp.domain.models.AIResponse
 import com.example.expansionapp.domain.models.UserRequest
 import kotlinx.coroutines.flow.Flow
@@ -10,9 +10,15 @@ import kotlinx.coroutines.flow.flow
 import javax.inject.Inject
 import javax.inject.Singleton
 
+/**
+ * Web-focused System Agent
+ * Processes user requests and generates web applications
+ * NO Android/Kotlin code generation - ONLY HTML/CSS/JavaScript
+ */
 @Singleton
 class SystemAgent @Inject constructor(
-    private val llmInference: LLMInference,
+    private val directWebGenerator: DirectWebGenerator,
+    private val webAppPrompts: WebAppPrompts,
     private val intentClassifier: IntentClassifier,
     private val actionExecutor: ActionExecutor
 ) {
@@ -24,30 +30,25 @@ class SystemAgent @Inject constructor(
 
             // Classify intent
             val intent = intentClassifier.classifyIntent(request.text)
-            emit(AIResponse.Processing("Understanding what you want to create..."))
+            emit(AIResponse.Processing("Understanding what web app you want to create..."))
 
-            // Prepare prompt based on intent
-            val systemPrompt = when (intent.type) {
-                IntentType.CREATE_APP -> SystemPrompts.SYSTEM_AGENT_PROMPT
-                IntentType.MODIFY_UI -> SystemPrompts.UI_CUSTOMIZATION_PROMPT
-                IntentType.ADD_FEATURE -> SystemPrompts.CODE_GENERATION_PROMPT
-                IntentType.EXPLAIN_CODE -> "Explain the following code clearly and concisely."
-                IntentType.FIX_ERROR -> SystemPrompts.ERROR_HANDLING_PROMPT
-                IntentType.GENERAL_QUERY -> "Answer the user's question about Expansion app."
-                IntentType.HELP -> "Provide helpful information about using the Expansion app."
-                IntentType.UNKNOWN -> "I'm not sure what you're asking for. Could you please rephrase your request?"
-            }
+            // Generate web application directly
+            emit(AIResponse.Processing("Generating HTML/CSS/JavaScript web application..."))
 
-            // Generate response using LLM
-            val llmResponse = llmInference.generateResponse(
-                systemPrompt = systemPrompt,
+            val webAppCode = directWebGenerator.generateWebApp(
+                systemPrompt = webAppPrompts.getWebSystemPrompt(),
                 userPrompt = request.text,
-                maxTokens = 2048,
+                maxTokens = 6144,
                 temperature = 0.7f
             )
 
-            // Process and execute the response
-            val result = actionExecutor.executeAction(intent, llmResponse)
+            if (webAppCode.startsWith("Error")) {
+                emit(AIResponse.Error("Web generation failed: $webAppCode"))
+                return@flow
+            }
+
+            // Process and execute the response for web apps
+            val result = actionExecutor.executeWebAction(intent, webAppCode)
 
             // Emit success response
             emit(AIResponse.Success(result))
@@ -66,32 +67,39 @@ class SystemAgent @Inject constructor(
         features: List<String>
     ): Flow<AIResponse> = flow {
         try {
-            emit(AIResponse.Processing("Creating your $appType app..."))
+            emit(AIResponse.Processing("Creating your $appType web app..."))
 
-            // Build detailed prompt
+            // Build detailed prompt for web application
             val prompt = buildString {
-                appendLine("Create a $appType app with the following requirements:")
+                appendLine("Create a $appType web application with the following requirements:")
                 appendLine("Description: $description")
                 appendLine("Features:")
                 features.forEach { appendLine("- $it") }
-                appendLine("\nGenerate complete Kotlin code with Jetpack Compose UI.")
+                appendLine("\nGenerate complete HTML/CSS/JavaScript code as a single self-contained web page.")
+                appendLine("Use modern web standards, responsive design, and interactive JavaScript.")
+                appendLine("NO Android or Kotlin code - ONLY web technologies!")
             }
 
-            // Generate app code
-            val response = llmInference.generateResponse(
-                systemPrompt = SystemPrompts.SYSTEM_AGENT_PROMPT,
+            // Generate web app code
+            val webAppCode = directWebGenerator.generateWebApp(
+                systemPrompt = webAppPrompts.getWebSystemPrompt(),
                 userPrompt = prompt,
-                maxTokens = 4096,
+                maxTokens = 6144,
                 temperature = 0.8f
             )
 
-            // Parse and validate generated code
-            val generatedApp = actionExecutor.parseGeneratedApp(response)
+            if (webAppCode.startsWith("Error")) {
+                emit(AIResponse.Error("Failed to generate web app: $webAppCode"))
+                return@flow
+            }
+
+            // Parse and validate generated web code
+            val generatedApp = actionExecutor.parseGeneratedWebApp(webAppCode)
 
             emit(AIResponse.Success(generatedApp))
 
         } catch (e: Exception) {
-            emit(AIResponse.Error("Failed to generate app: ${e.message}"))
+            emit(AIResponse.Error("Failed to generate web app: ${e.message}"))
         }
     }
 
@@ -101,22 +109,28 @@ class SystemAgent @Inject constructor(
     ): AIResponse {
         return try {
             val prompt = buildString {
-                appendLine("Modify this component:")
+                appendLine("Modify this web component:")
                 appendLine(componentCode)
                 appendLine("\nModifications:")
                 modifications.forEach { (key, value) ->
                     appendLine("- $key: $value")
                 }
+                appendLine("\nReturn the complete updated HTML/CSS/JavaScript code.")
+                appendLine("Use only web technologies - no Android or Kotlin code!")
             }
 
-            val response = llmInference.generateResponse(
+            val response = directWebGenerator.generateWebApp(
                 systemPrompt = SystemPrompts.UI_CUSTOMIZATION_PROMPT,
                 userPrompt = prompt,
-                maxTokens = 2048,
+                maxTokens = 4096,
                 temperature = 0.6f
             )
 
-            AIResponse.Success(response)
+            if (response.startsWith("Error")) {
+                AIResponse.Error("Customization failed: $response")
+            } else {
+                AIResponse.Success(response)
+            }
 
         } catch (e: Exception) {
             AIResponse.Error("Customization failed: ${e.message}")
@@ -125,14 +139,28 @@ class SystemAgent @Inject constructor(
 
     suspend fun explainCode(code: String): AIResponse {
         return try {
-            val response = llmInference.generateResponse(
-                systemPrompt = "Explain this Android/Kotlin code in simple terms:",
-                userPrompt = code,
-                maxTokens = 1024,
+            val prompt = buildString {
+                appendLine("Explain this HTML/CSS/JavaScript web code in simple terms:")
+                appendLine(code)
+                appendLine("\nProvide clear explanation of:")
+                appendLine("- What the HTML structure does")
+                appendLine("- How the CSS styles work")  
+                appendLine("- What the JavaScript functionality provides")
+                appendLine("- How users can interact with it")
+            }
+
+            val response = directWebGenerator.generateWebApp(
+                systemPrompt = "You are a helpful web development tutor. Explain HTML/CSS/JavaScript code clearly.",
+                userPrompt = prompt,
+                maxTokens = 2048,
                 temperature = 0.5f
             )
 
-            AIResponse.Success(response)
+            if (response.startsWith("Error")) {
+                AIResponse.Error("Could not explain code: $response")
+            } else {
+                AIResponse.Success(response)
+            }
 
         } catch (e: Exception) {
             AIResponse.Error("Could not explain code: ${e.message}")
@@ -141,18 +169,26 @@ class SystemAgent @Inject constructor(
 
     suspend fun suggestFeatures(appType: String, existingFeatures: List<String>): List<String> {
         val prompt = """
-            For a $appType app with these existing features:
+            For a $appType web application with these existing features:
             ${existingFeatures.joinToString("\n") { "- $it" }}
             
-            Suggest 5 additional features that would enhance the app.
+            Suggest 5 additional web-based features that would enhance the app.
+            Focus on modern web capabilities like:
+            - Local storage
+            - Responsive design
+            - Interactive animations
+            - Form validation
+            - Real-time updates
+            - Progressive Web App features
+            
             Format: Return as a JSON array of strings.
         """.trimIndent()
 
         return try {
-            val response = llmInference.generateResponse(
-                systemPrompt = "You are a helpful app feature suggester.",
+            val response = directWebGenerator.generateWebApp(
+                systemPrompt = "You are a helpful web app feature suggester for HTML/CSS/JavaScript applications.",
                 userPrompt = prompt,
-                maxTokens = 512,
+                maxTokens = 1024,
                 temperature = 0.9f
             )
 
@@ -160,17 +196,36 @@ class SystemAgent @Inject constructor(
             parseFeatureList(response)
 
         } catch (e: Exception) {
-            emptyList()
+            // Default web app features if generation fails
+            listOf(
+                "Local data storage",
+                "Responsive mobile design", 
+                "Dark/light theme toggle",
+                "Data export functionality",
+                "Keyboard shortcuts"
+            )
         }
     }
 
     private fun parseFeatureList(response: String): List<String> {
-        // Simple JSON array parsing - in production use proper JSON parser
-        return response
-            .substringAfter("[")
-            .substringBefore("]")
+        // Extract JSON array from response
+        val jsonStart = response.indexOf("[")
+        val jsonEnd = response.lastIndexOf("]")
+        
+        if (jsonStart == -1 || jsonEnd == -1) {
+            // Fallback: extract features from text
+            return response.lines()
+                .filter { it.trim().startsWith("-") || it.trim().matches(Regex("\\d+\\..*")) }
+                .map { it.replace(Regex("^[-\\d.\\s]+"), "").trim() }
+                .filter { it.isNotBlank() }
+                .take(5)
+        }
+
+        val jsonArray = response.substring(jsonStart + 1, jsonEnd)
+        return jsonArray
             .split(",")
-            .map { it.trim().removeSurrounding("\"") }
+            .map { it.trim().removeSurrounding("\"", "'").trim() }
             .filter { it.isNotBlank() }
+            .take(5)
     }
 }

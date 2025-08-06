@@ -27,7 +27,13 @@
       "WebFetch(domain:huggingface.co)",
       "Bash(kotlin test_parsing.kt)",
       "Bash(git add:*)",
-      "Bash(kotlinc:*)"
+      "Bash(kotlinc:*)",
+      "Bash(copy:*)",
+      "Bash(cp:*)",
+      "Bash(.gradlew assembleDebug)",
+      "Bash(kotlin test_ai_generation.kt:*)",
+      "Bash(.gradlew build --stacktrace)",
+      "Bash(-exec kotlinc -classpath /dev/null -no-stdlib \"{}\")"
     ],
     "deny": []
   }

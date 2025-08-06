@@ -1,5 +1,8 @@
 package com.example.expansionapp.ui.screens.miniapp
 
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -7,6 +10,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
@@ -19,9 +23,20 @@ fun MiniAppScreen(
     appId: String,
     viewModel: MiniAppViewModel = hiltViewModel()
 ) {
+    val context = LocalContext.current
     val miniAppName by viewModel.miniAppName.collectAsState()
     val isLoading by viewModel.isLoading.collectAsState()
     var showEditMenu by remember { mutableStateOf(false) }
+    
+    // Function to open web app in browser
+    fun openWebAppInBrowser(url: String) {
+        try {
+            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+            context.startActivity(intent)
+        } catch (e: Exception) {
+            android.util.Log.e("MiniAppScreen", "Failed to open web app: $url", e)
+        }
+    }
 
     LaunchedEffect(appId) {
         // Load the generated app
@@ -49,6 +64,23 @@ fun MiniAppScreen(
                         expanded = showEditMenu,
                         onDismissRequest = { showEditMenu = false }
                     ) {
+                        // Show "Open in Browser" only for web apps
+                        if (miniApp?.type == "web_app") {
+                            val webComponent = miniApp.components.firstOrNull { it.properties["type"] == "web_app" }
+                            val serverUrl = webComponent?.properties?.get("serverUrl") as? String
+                            
+                            if (serverUrl != null) {
+                                DropdownMenuItem(
+                                    text = { Text("Open in Browser") },
+                                    leadingIcon = { Icon(Icons.Default.OpenInBrowser, contentDescription = null) },
+                                    onClick = {
+                                        showEditMenu = false
+                                        openWebAppInBrowser(serverUrl)
+                                    }
+                                )
+                            }
+                        }
+                        
                         DropdownMenuItem(
                             text = { Text("Edit") },
                             leadingIcon = { Icon(Icons.Default.Edit, contentDescription = null) },
@@ -112,6 +144,32 @@ fun MiniAppScreen(
                         
                         Spacer(modifier = Modifier.height(16.dp))
                         
+                        // Show "Open in Browser" button for web apps
+                        if (miniApp!!.type == "web_app") {
+                            val webComponent = miniApp.components.firstOrNull { it.properties["type"] == "web_app" }
+                            val serverUrl = webComponent?.properties?.get("serverUrl") as? String
+                            
+                            if (serverUrl != null) {
+                                Button(
+                                    onClick = { openWebAppInBrowser(serverUrl) },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = MaterialTheme.colorScheme.primary
+                                    )
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.OpenInBrowser,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text("Open Web App in Browser")
+                                }
+                                
+                                Spacer(modifier = Modifier.height(16.dp))
+                            }
+                        }
+                        
                         // Render the actual mini-app components
                         Card(
                             modifier = Modifier.fillMaxWidth(),
@@ -123,7 +181,7 @@ fun MiniAppScreen(
                                 modifier = Modifier.padding(16.dp)
                             ) {
                                 Text(
-                                    text = "Mini App Preview",
+                                    text = if (miniApp!!.type == "web_app") "Web App Preview" else "Mini App Preview",
                                     style = MaterialTheme.typography.titleMedium
                                 )
                                 Spacer(modifier = Modifier.height(8.dp))

@@ -146,6 +146,11 @@ dependencies {
     // JSON
     implementation("com.google.code.gson:gson:2.10.1")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.2")
+    
+    // TODO: Kotlin Scripting для динамической компиляции (временно отключено)
+    // implementation("org.jetbrains.kotlin:kotlin-scripting-jvm-host:1.9.22")
+    // implementation("org.jetbrains.kotlin:kotlin-scripting-dependencies:1.9.22")
+    // implementation("org.jetbrains.kotlin:kotlin-compiler-embeddable:1.9.22")
 
     // Camera
     implementation("androidx.camera:camera-camera2:1.3.1")

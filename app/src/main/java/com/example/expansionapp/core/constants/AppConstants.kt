@@ -22,6 +22,7 @@ object AppConstants {
     const val PREF_MODEL_PATH = "model_path"
     const val PREF_FIRST_LAUNCH = "first_launch"
     const val PREF_GENERATION_TEMPERATURE = "generation_temperature"
+    const val PREF_MAX_TOKENS = "max_tokens"
 
     // AI Generation
     const val DEFAULT_MAX_TOKENS = 2048

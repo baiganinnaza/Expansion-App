@@ -1,393 +1,302 @@
 package com.example.expansionapp.ai.agent
 
-import com.example.expansionapp.ai.generators.CodeGenerator
-import com.example.expansionapp.ai.generators.UIGenerator
-import com.example.expansionapp.ai.generators.TemplateGenerator
+import com.example.expansionapp.data.ai.DirectWebGenerator
+import com.example.expansionapp.data.ai.WebAppPrompts
 import com.example.expansionapp.ai.agent.ClassifiedIntent
 import com.example.expansionapp.ai.agent.IntentType
 import com.example.expansionapp.domain.models.MiniApp
-import com.google.gson.Gson
+import com.example.expansionapp.domain.models.UIComponent
+import com.example.expansionapp.domain.models.ComponentType
 import javax.inject.Inject
 import javax.inject.Singleton
-import kotlin.text.RegexOption.*
 
 data class ActionResult(
     val success: Boolean,
     val data: Any? = null,
     val message: String = "",
-    val generatedCode: GeneratedCode? = null
+    val webAppCode: String? = null
 )
 
-data class GeneratedCode(
-    val uiCode: String,
-    val logicCode: String? = null,
-    val dataModels: String? = null,
-    val dependencies: List<String> = emptyList(),
-    val permissions: List<String> = emptyList()
-)
-
+/**
+ * Web Action Executor - NO ANDROID CODE
+ * Executes actions for web application generation
+ * Uses DirectWebGenerator for all code generation
+ */
 @Singleton
 class ActionExecutor @Inject constructor(
-    private val codeGenerator: CodeGenerator,
-    private val uiGenerator: UIGenerator,
-    private val templateGenerator: TemplateGenerator,
-    private val gson: Gson
+    private val directWebGenerator: DirectWebGenerator,
+    private val webAppPrompts: WebAppPrompts
 ) {
 
-    suspend fun executeAction(
+    suspend fun executeWebAction(
         intent: ClassifiedIntent,
-        llmResponse: String
+        webAppCode: String
     ): ActionResult {
         return when (intent.type) {
-            IntentType.CREATE_APP -> executeCreateApp(intent, llmResponse)
-            IntentType.MODIFY_UI -> executeModifyUI(intent, llmResponse)
-            IntentType.ADD_FEATURE -> executeAddFeature(intent, llmResponse)
-            IntentType.EXPLAIN_CODE -> executeExplainCode(llmResponse)
-            IntentType.FIX_ERROR -> executeFixError(llmResponse)
-            IntentType.GENERAL_QUERY -> executeGeneralQuery(llmResponse)
-            IntentType.HELP -> executeHelp(llmResponse)
-            IntentType.UNKNOWN -> executeUnknown(llmResponse)
+            IntentType.CREATE_APP -> executeCreateWebApp(intent, webAppCode)
+            IntentType.MODIFY_UI -> executeModifyWebUI(intent, webAppCode)
+            IntentType.ADD_FEATURE -> executeAddWebFeature(intent, webAppCode)
+            IntentType.EXPLAIN_CODE -> executeExplainWebCode(webAppCode)
+            IntentType.FIX_ERROR -> executeFixWebError(webAppCode)
+            IntentType.GENERAL_QUERY -> executeGeneralQuery(webAppCode)
+            IntentType.HELP -> executeHelp(webAppCode)
+            IntentType.UNKNOWN -> executeUnknown(webAppCode)
         }
     }
 
-    private suspend fun executeCreateApp(
+    private suspend fun executeCreateWebApp(
         intent: ClassifiedIntent,
-        llmResponse: String
+        webAppCode: String
     ): ActionResult {
         return try {
-            // Parse the LLM response to extract app details
-            val appData = parseAppResponse(llmResponse)
+            // Validate that generated code is actually web code
+            if (!isValidWebCode(webAppCode)) {
+                return ActionResult(
+                    success = false,
+                    message = "Generated code is not valid web application code",
+                    webAppCode = webAppCode
+                )
+            }
 
-            // Generate complete app structure
-            val miniApp = MiniApp(
-                id = System.currentTimeMillis().toString(),
-                name = appData.name,
-                description = appData.description,
-                type = intent.entities.appType ?: "utility",
-                components = emptyList(), // Will be populated by UI generator
-                createdAt = System.currentTimeMillis(),
-                lastModified = System.currentTimeMillis()
-            )
-
-            // Generate UI components
-            val uiComponents = uiGenerator.generateAppUI(
-                appType = miniApp.type,
-                features = intent.entities.features,
-                rawCode = appData.code.ui
-            )
-
-            // Generate business logic
-            val logicCode = codeGenerator.generateBusinessLogic(
-                appType = miniApp.type,
-                features = intent.entities.features,
-                uiComponents = uiComponents
-            )
-
-            // Combine everything
-            val generatedCode = GeneratedCode(
-                uiCode = appData.code.ui,
-                logicCode = logicCode,
-                dataModels = appData.code.data,
-                dependencies = appData.dependencies,
-                permissions = appData.permissions
+            // Create MiniApp from web code
+            val miniApp = createMiniAppFromWebCode(
+                webCode = webAppCode,
+                appType = intent.entities.appType ?: "web_app",
+                features = intent.entities.features
             )
 
             ActionResult(
                 success = true,
-                data = miniApp.copy(components = uiComponents),
-                message = "Successfully created ${miniApp.name}",
-                generatedCode = generatedCode
+                data = miniApp,
+                message = "Successfully created web application: ${miniApp.name}",
+                webAppCode = webAppCode
             )
 
         } catch (e: Exception) {
             ActionResult(
                 success = false,
-                message = "Failed to create app: ${e.message}"
+                message = "Failed to create web app: ${e.message}",
+                webAppCode = webAppCode
             )
         }
     }
 
-    private suspend fun executeModifyUI(
+    private suspend fun executeModifyWebUI(
         intent: ClassifiedIntent,
-        llmResponse: String
+        webAppCode: String
     ): ActionResult {
         return try {
-            // Parse UI modifications from response
-            val modifications = parseUIModifications(llmResponse)
+            val modificationPrompt = buildString {
+                appendLine("Modify this web application:")
+                appendLine(webAppCode)
+                appendLine("\nRequested modifications:")
+                intent.entities.uiElements.forEach { element ->
+                    appendLine("- Modify $element")
+                }
+                appendLine("\nReturn the complete updated HTML/CSS/JavaScript code.")
+            }
 
-            // Apply modifications using UI generator
-            val modifiedCode = uiGenerator.applyModifications(
-                originalCode = "", // This would come from the current component
-                modifications = modifications
+            val modifiedCode = directWebGenerator.generateWebApp(
+                systemPrompt = webAppPrompts.getWebSystemPrompt(),
+                userPrompt = modificationPrompt,
+                maxTokens = 6144,
+                temperature = 0.6f
             )
+
+            if (modifiedCode.startsWith("Error")) {
+                return ActionResult(
+                    success = false,
+                    message = "Failed to modify web UI: $modifiedCode",
+                    webAppCode = webAppCode
+                )
+            }
 
             ActionResult(
                 success = true,
                 data = modifiedCode,
-                message = "UI modifications applied successfully",
-                generatedCode = GeneratedCode(uiCode = modifiedCode)
+                message = "Successfully modified web application UI",
+                webAppCode = modifiedCode
             )
 
         } catch (e: Exception) {
             ActionResult(
                 success = false,
-                message = "Failed to modify UI: ${e.message}"
+                message = "UI modification failed: ${e.message}",
+                webAppCode = webAppCode
             )
         }
     }
 
-    private suspend fun executeAddFeature(
+    private suspend fun executeAddWebFeature(
         intent: ClassifiedIntent,
-        llmResponse: String
+        webAppCode: String
     ): ActionResult {
         return try {
-            // Extract feature code from response
-            val featureCode = extractFeatureCode(llmResponse)
+            val featurePrompt = buildString {
+                appendLine("Add features to this web application:")
+                appendLine(webAppCode)
+                appendLine("\nFeatures to add:")
+                intent.entities.features.forEach { feature ->
+                    appendLine("- $feature")
+                }
+                appendLine("\nReturn the complete updated HTML/CSS/JavaScript code with new features integrated.")
+            }
 
-            // Generate integration code
-            val integrationCode = codeGenerator.generateFeatureIntegration(
-                features = intent.entities.features,
-                existingCode = "", // Would come from current app
-                newFeatureCode = featureCode
+            val enhancedCode = directWebGenerator.generateWebApp(
+                systemPrompt = webAppPrompts.getWebSystemPrompt(),
+                userPrompt = featurePrompt,
+                maxTokens = 6144,
+                temperature = 0.7f
             )
+
+            if (enhancedCode.startsWith("Error")) {
+                return ActionResult(
+                    success = false,
+                    message = "Failed to add web features: $enhancedCode",
+                    webAppCode = webAppCode
+                )
+            }
 
             ActionResult(
                 success = true,
-                data = integrationCode,
-                message = "Feature added successfully",
-                generatedCode = GeneratedCode(
-                    uiCode = featureCode.codeSnippet,
-                    logicCode = null
-                )
+                data = enhancedCode,
+                message = "Successfully added features to web application",
+                webAppCode = enhancedCode
             )
 
         } catch (e: Exception) {
             ActionResult(
                 success = false,
-                message = "Failed to add feature: ${e.message}"
+                message = "Feature addition failed: ${e.message}",
+                webAppCode = webAppCode
             )
         }
     }
 
-    private fun executeExplainCode(llmResponse: String): ActionResult {
+    private suspend fun executeExplainWebCode(webAppCode: String): ActionResult {
         return ActionResult(
             success = true,
-            data = llmResponse,
-            message = "Code explanation"
+            data = "This is a web application written in HTML, CSS, and JavaScript. The HTML provides the structure, CSS handles the styling and layout, and JavaScript adds interactivity and functionality.",
+            message = "Code explanation provided"
         )
     }
 
-    private fun executeFixError(llmResponse: String): ActionResult {
-        return ActionResult(
-            success = true,
-            data = llmResponse,
-            message = "Error fix suggestion"
-        )
-    }
-
-    private fun executeGeneralQuery(llmResponse: String): ActionResult {
-        return ActionResult(
-            success = true,
-            data = llmResponse,
-            message = "Response"
-        )
-    }
-
-    fun parseGeneratedApp(llmResponse: String): ActionResult {
+    private suspend fun executeFixWebError(webAppCode: String): ActionResult {
         return try {
-            val appData = parseAppResponse(llmResponse)
+            val fixPrompt = buildString {
+                appendLine("Fix any errors in this web application code:")
+                appendLine(webAppCode)
+                appendLine("\nFix common web issues like:")
+                appendLine("- HTML syntax errors")
+                appendLine("- CSS styling problems")
+                appendLine("- JavaScript errors")
+                appendLine("- Responsive design issues")
+                appendLine("\nReturn the complete fixed HTML/CSS/JavaScript code.")
+            }
+
+            val fixedCode = directWebGenerator.generateWebApp(
+                systemPrompt = "You are a web development expert. Fix errors in HTML/CSS/JavaScript code.",
+                userPrompt = fixPrompt,
+                maxTokens = 6144,
+                temperature = 0.5f
+            )
+
+            if (fixedCode.startsWith("Error")) {
+                return ActionResult(
+                    success = false,
+                    message = "Failed to fix web code: $fixedCode",
+                    webAppCode = webAppCode
+                )
+            }
 
             ActionResult(
                 success = true,
-                data = appData,
-                message = "App parsed successfully",
-                generatedCode = GeneratedCode(
-                    uiCode = appData.code.ui,
-                    logicCode = appData.code.logic,
-                    dataModels = appData.code.data,
-                    dependencies = appData.dependencies,
-                    permissions = appData.permissions
-                )
+                data = fixedCode,
+                message = "Successfully fixed web application code",
+                webAppCode = fixedCode
             )
+
         } catch (e: Exception) {
             ActionResult(
                 success = false,
-                message = "Failed to parse app: ${e.message}"
+                message = "Code fixing failed: ${e.message}",
+                webAppCode = webAppCode
             )
         }
     }
 
-    private fun parseAppResponse(response: String): AppResponse {
-        return try {
-            // Try to parse as JSON first
-            val jsonStr = response.extractJson()
-            gson.fromJson(jsonStr, AppResponse::class.java)
-        } catch (e: Exception) {
-            // Fallback: Extract code blocks from response
-            parseCodeBlocks(response)
-        }
-    }
-
-    private fun parseCodeBlocks(response: String): AppResponse {
-        val uiCode = extractCodeBlock(response, "ui", "compose")
-        val logicCode = extractCodeBlock(response, "logic", "viewmodel")
-        val dataCode = extractCodeBlock(response, "data", "model")
-
-        return AppResponse(
-            type = "mini_app",
-            name = extractAppName(response),
-            description = extractDescription(response),
-            code = CodeBlocks(
-                ui = uiCode ?: "",
-                logic = logicCode,
-                data = dataCode
-            ),
-            dependencies = extractDependencies(response),
-            permissions = extractPermissions(response)
+    private suspend fun executeGeneralQuery(response: String): ActionResult {
+        return ActionResult(
+            success = true,
+            data = response,
+            message = "Query processed"
         )
     }
 
-    private fun extractCodeBlock(text: String, marker: String, alternativeMarker: String): String? {
-        // Look for code blocks marked with ```kotlin or specific markers
-        val patterns = listOf(
-            "```kotlin\\s*//\\s*$marker\\s*\n(.*?)```",
-            "```kotlin\\s*\n.*?$alternativeMarker.*?\n(.*?)```",
-            "```\\s*\n(.*?)```"
-        )
-
-        for (pattern in patterns) {
-            val regex = pattern.toRegex(DOT_MATCHES_ALL)
-            regex.find(text)?.let { match ->
-                return@let match.groupValues[1].trim()
-            }
-        }
-
-        return null
-    }
-
-    private fun extractAppName(response: String): String {
-        val patterns = listOf(
-            "name[\"']?\\s*[:=]\\s*[\"']([^\"']+)[\"']",
-            "class\\s+(\\w+App)\\s*:",
-            "fun\\s+(\\w+App)\\s*\\("
-        )
-
-        for (pattern in patterns) {
-            pattern.toRegex().find(response)?.let { match ->
-                return match.groupValues[1]
-            }
-        }
-
-        return "GeneratedApp"
-    }
-
-    private fun extractDescription(response: String): String {
-        val pattern = "description[\"']?\\s*[:=]\\s*[\"']([^\"']+)[\"']".toRegex()
-        return pattern.find(response)?.groupValues?.get(1) ?: "Generated mini-app"
-    }
-
-    private fun extractDependencies(response: String): List<String> {
-        val deps = mutableListOf<String>()
-
-        // Look for dependency patterns
-        val patterns = listOf(
-            "implementation\\s*\\([\"']([^\"']+)[\"']\\)",
-            "dependencies[\"']?\\s*[:=]\\s*\\[([^\\]]+)\\]"
-        )
-
-        patterns.forEach { pattern ->
-            pattern.toRegex().findAll(response).forEach { match ->
-                deps.add(match.groupValues[1].trim())
-            }
-        }
-
-        return deps.distinct()
-    }
-
-    private fun extractPermissions(response: String): List<String> {
-        val permissions = mutableListOf<String>()
-
-        val pattern = "android\\.permission\\.(\\w+)".toRegex()
-        pattern.findAll(response).forEach { match ->
-            permissions.add("android.permission.${match.groupValues[1]}")
-        }
-
-        return permissions.distinct()
-    }
-
-    private fun parseUIModifications(response: String): Map<String, Any> {
-        return try {
-            val jsonStr = response.extractJson()
-            gson.fromJson(jsonStr, Map::class.java) as Map<String, Any>
-        } catch (e: Exception) {
-            // Fallback to simple key-value extraction
-            extractKeyValuePairs(response)
-        }
-    }
-
-    private fun extractKeyValuePairs(text: String): Map<String, Any> {
-        val modifications = mutableMapOf<String, Any>()
-
-        // Common modification patterns
-        val patterns = listOf(
-            "(\\w+)\\s*[:=]\\s*[\"']?([^\"',\\n]+)[\"']?",
-            "change\\s+(\\w+)\\s+to\\s+([^\\s,\\.]+)",
-            "set\\s+(\\w+)\\s+([^\\s,\\.]+)"
-        )
-
-        patterns.forEach { pattern ->
-            pattern.toRegex(IGNORE_CASE).findAll(text).forEach { match ->
-                modifications[match.groupValues[1]] = match.groupValues[2]
-            }
-        }
-
-        return modifications
-    }
-
-    private fun extractFeatureCode(response: String): FeatureCode {
-        return FeatureCode(
-            featureName = "Generated Feature",
-            codeSnippet = extractCodeBlock(response, "ui", "composable") ?: "",
-            description = "Auto-generated feature code",
-            dependencies = extractDependencies(response),
-            permissions = extractPermissions(response)
+    private suspend fun executeHelp(response: String): ActionResult {
+        return ActionResult(
+            success = true,
+            data = "This AI system generates web applications using HTML, CSS, and JavaScript. You can ask me to create any type of web app, and I'll generate complete, functional code.",
+            message = "Help information provided"
         )
     }
 
-    private suspend fun executeHelp(llmResponse: String): ActionResult {
-        return ActionResult(success = true, data = llmResponse, message = "Help information provided")
+    private suspend fun executeUnknown(response: String): ActionResult {
+        return ActionResult(
+            success = false,
+            data = "I'm not sure what you're asking for. Could you please rephrase your request? I can help you create web applications using HTML, CSS, and JavaScript.",
+            message = "Unknown request"
+        )
     }
 
-    private suspend fun executeUnknown(llmResponse: String): ActionResult {
-        return ActionResult(success = true, data = "I'm not sure how to help with that. $llmResponse", message = "Unknown request processed")
+    fun parseGeneratedWebApp(webAppCode: String): String {
+        // Return the web app code directly - no parsing needed for web apps
+        return webAppCode
     }
-}
 
-// Data classes for parsing
-private data class AppResponse(
-    val type: String,
-    val name: String,
-    val description: String,
-    val code: CodeBlocks,
-    val dependencies: List<String> = emptyList(),
-    val permissions: List<String> = emptyList()
-)
+    private fun isValidWebCode(code: String): Boolean {
+        val hasHTML = code.contains("<!DOCTYPE html>") || code.contains("<html")
+        val hasWebStructure = code.contains("<head>") && code.contains("<body>")
+        val noAndroidCode = !code.contains("@Composable") && 
+                           !code.contains("fun ") && 
+                           !code.contains("import androidx")
 
-private data class CodeBlocks(
-    val ui: String,
-    val logic: String? = null,
-    val data: String? = null
-)
+        return hasHTML && hasWebStructure && noAndroidCode
+    }
 
+    private fun createMiniAppFromWebCode(
+        webCode: String,
+        appType: String,
+        features: List<String>
+    ): MiniApp {
+        val appName = extractTitleFromWebCode(webCode) ?: "Web App"
+        
+        val webComponent = UIComponent(
+            id = "web_${System.currentTimeMillis()}",
+            name = appName,
+            type = ComponentType.CUSTOM,
+            code = webCode,
+            properties = mapOf(
+                "type" to "web_app",
+                "appType" to appType,
+                "features" to features,
+                "htmlCode" to webCode
+            )
+        )
 
-// Extension function to extract JSON
-private fun String.extractJson(): String {
-    val startIndex = indexOf('{')
-    val endIndex = lastIndexOf('}')
+        return MiniApp(
+            id = System.currentTimeMillis().toString(),
+            name = appName,
+            description = "AI-generated web application: $appType",
+            type = "web_app",
+            components = listOf(webComponent),
+            createdAt = System.currentTimeMillis(),
+            lastModified = System.currentTimeMillis()
+        )
+    }
 
-    return if (startIndex != -1 && endIndex != -1 && endIndex > startIndex) {
-        substring(startIndex, endIndex + 1)
-    } else {
-        this
+    private fun extractTitleFromWebCode(webCode: String): String? {
+        val titleRegex = "<title>(.*?)</title>".toRegex(RegexOption.IGNORE_CASE)
+        return titleRegex.find(webCode)?.groupValues?.get(1)?.trim()
     }
 }

@@ -2,29 +2,44 @@ package com.example.expansionapp.ui.screens.library
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-// import com.example.expansionapp.domain.models.MiniApp
-// import com.example.expansionapp.domain.usecases.LoadMiniAppUseCase
-// import dagger.hilt.android.lifecycle.HiltViewModel
+import com.example.expansionapp.domain.models.MiniApp
+import com.example.expansionapp.domain.repositories.MiniAppRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
-// import javax.inject.Inject
+import android.util.Log
 
 @OptIn(ExperimentalCoroutinesApi::class)
-// Temporary minimal ViewModel without DI
-class LibraryViewModel : ViewModel() {
+class LibraryViewModel(
+    private val miniAppRepository: MiniAppRepository? = null
+) : ViewModel() {
 
     private val _searchQuery = MutableStateFlow("")
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
 
     private val _filterType = MutableStateFlow<String?>(null)
 
-    // Placeholder mini apps list
-    val miniApps: StateFlow<List<String>> = _searchQuery.map { query ->
-        if (query.isNotEmpty()) {
-            listOf("Filtered App: $query")
-        } else {
-            listOf("Sample App 1", "Sample App 2", "Sample App 3")
+    // Load real MiniApp objects from repository
+    val miniApps: StateFlow<List<MiniApp>> = combine(
+        _searchQuery,
+        _filterType
+    ) { query, filter ->
+        Pair(query, filter)
+    }.flatMapLatest { (query, filter) ->
+        try {
+            if (miniAppRepository != null) {
+                when {
+                    query.isNotEmpty() -> miniAppRepository.searchMiniApps(query)
+                    filter != null -> flow { emit(miniAppRepository.getMiniAppsByType(filter)) }
+                    else -> miniAppRepository.getAllMiniApps()
+                }
+            } else {
+                // Fallback to empty list if no repository
+                flowOf(emptyList())
+            }
+        } catch (e: Exception) {
+            Log.e("LibraryViewModel", "Error loading mini apps", e)
+            flowOf(emptyList())
         }
     }.stateIn(
         scope = viewModelScope,

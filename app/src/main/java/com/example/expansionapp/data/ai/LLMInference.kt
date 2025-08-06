@@ -9,43 +9,21 @@ import javax.inject.Singleton
 
 @Singleton
 class LLMInference @Inject constructor(
-    private val legacyModelManager: GemmaModelManager,
-    private val mediaPipeManager: MediaPipeLLMManager,
-    private val promptProcessor: PromptProcessor,
-    private val responseParser: ResponseParser
+    private val gemmaModelManager: GemmaModelManager
 ) {
     
     private val defaultDispatcher = Dispatchers.Default
 
     companion object {
         private const val TAG = "LLMInference"
-        private const val USE_MEDIAPIPE = true // Switch to enable MediaPipe LLM
     }
     
-    // Create providers lazily
-    private val mediaPipeProvider by lazy { MediaPipeLLMProvider(mediaPipeManager) }
-    private val legacyProvider by lazy { LegacyLLMProvider(legacyModelManager) }
+    // Create provider lazily - now using only GGUF provider
+    private val provider by lazy { LegacyLLMProvider(gemmaModelManager) }
     
     private suspend fun getCurrentProvider(): LLMProvider {
-        return if (USE_MEDIAPIPE) {
-            Log.d(TAG, "Attempting to use MediaPipe LLM provider")
-            // Try MediaPipe first, fallback to legacy if it fails
-            try {
-                if (mediaPipeProvider.isModelAvailable() || mediaPipeProvider.loadModel()) {
-                    Log.i(TAG, "Using MediaPipe LLM provider")
-                    mediaPipeProvider
-                } else {
-                    Log.w(TAG, "MediaPipe not available, falling back to legacy GGUF provider")
-                    legacyProvider
-                }
-            } catch (e: Exception) {
-                Log.e(TAG, "MediaPipe provider failed, using legacy GGUF provider", e)
-                legacyProvider
-            }
-        } else {
-            Log.d(TAG, "Using legacy GGUF provider") 
-            legacyProvider
-        }
+        Log.d(TAG, "Using GGUF provider") 
+        return provider
     }
 
     suspend fun generateResponse(
@@ -69,7 +47,7 @@ class LLMInference @Inject constructor(
             Log.d(TAG, "Generating response with system: ${systemPrompt.take(50)}... user: ${userPrompt.take(50)}...")
             
             // Build complete prompt
-            val fullPrompt = promptProcessor.buildPrompt(systemPrompt, userPrompt)
+            val fullPrompt = "$systemPrompt\n\nUser Request: $userPrompt"
             
             // Generate response using the selected provider with timeout
             val rawResponse = kotlinx.coroutines.withTimeoutOrNull(45000L) { // 45 second timeout
@@ -115,8 +93,8 @@ class LLMInference @Inject constructor(
                 }
             } ?: "Error: Generation timed out after 45 seconds"
             
-            // Parse and clean the response
-            val cleanedResponse = responseParser.parseResponse(rawResponse)
+            // Clean the response
+            val cleanedResponse = rawResponse.trim()
             
             Log.d(TAG, "Response generated successfully, length: ${cleanedResponse.length}")
             cleanedResponse
@@ -147,7 +125,8 @@ class LLMInference @Inject constructor(
             Log.d(TAG, "Generating structured response...")
             
             // Build structured prompt with schema if provided
-            val fullPrompt = promptProcessor.buildStructuredPrompt(systemPrompt, userPrompt, schema)
+            val schemaPrompt = if (schema != null) "\n\nRequired format: $schema" else ""
+            val fullPrompt = "$systemPrompt\n\nUser Request: $userPrompt$schemaPrompt"
             
             // Generate response with lower temperature for more consistent structure
             val rawResponse = provider.generateText(
@@ -158,8 +137,8 @@ class LLMInference @Inject constructor(
                 topP = 0.9f
             )
             
-            // Parse structured response
-            val structuredResponse = responseParser.parseStructuredResponse(rawResponse, schema)
+            // Clean structured response
+            val structuredResponse = rawResponse.trim()
             
             Log.d(TAG, "Structured response generated successfully")
             structuredResponse
@@ -188,7 +167,7 @@ class LLMInference @Inject constructor(
             Log.d(TAG, "Processing chat with ${messages.size} messages")
             
             // Build chat prompt from message history
-            val chatPrompt = promptProcessor.buildChatPrompt(messages)
+            val chatPrompt = messages.joinToString("\n") { "${it.role}: ${it.content}" }
             
             // Generate response
             val rawResponse = provider.generateText(
@@ -199,8 +178,8 @@ class LLMInference @Inject constructor(
                 topP = 0.95f
             )
             
-            // Parse chat response
-            val chatResponse = responseParser.parseChatResponse(rawResponse)
+            // Clean chat response
+            val chatResponse = rawResponse.trim()
             
             Log.d(TAG, "Chat response generated successfully")
             chatResponse
@@ -228,3 +207,9 @@ class LLMInference @Inject constructor(
         }
     }
 }
+
+// Simple data class for chat messages
+data class ChatMessage(
+    val role: String,
+    val content: String
+)

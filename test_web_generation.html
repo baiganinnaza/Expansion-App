@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Air Quality Analyzer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            padding: 40px;
+            max-width: 500px;
+            width: 100%;
+            text-align: center;
+        }
+        
+        h1 {
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+        }
+        
+        .input-group {
+            margin-bottom: 30px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 10px;
+            color: #666;
+            font-weight: 600;
+        }
+        
+        input[type="number"] {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 18px;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+        
+        input[type="number"]:focus {
+            border-color: #667eea;
+            outline: none;
+            box-shadow: 0 0 20px rgba(102, 126, 234, 0.3);
+        }
+        
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 10px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            width: 100%;
+            margin-bottom: 30px;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+        }
+        
+        .result {
+            padding: 20px;
+            border-radius: 15px;
+            margin-top: 20px;
+            font-weight: 600;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.5s ease;
+        }
+        
+        .result.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        
+        .good { background: #d4edda; color: #155724; }
+        .moderate { background: #fff3cd; color: #856404; }
+        .unhealthy-sensitive { background: #f8d7da; color: #721c24; }
+        .unhealthy { background: #f5c6cb; color: #721c24; }
+        .very-unhealthy { background: #f1b0b7; color: #721c24; }
+        .hazardous { background: #d1ecf1; color: #0c5460; }
+        
+        .recommendation {
+            margin-top: 15px;
+            font-weight: normal;
+            line-height: 1.5;
+        }
+        
+        @media (max-width: 480px) {
+            .container {
+                padding: 20px;
+            }
+            
+            h1 {
+                font-size: 2em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🌍 Air Quality Analyzer</h1>
+        
+        <div class="input-group">
+            <label for="aqiInput">Enter AQI Value (0-500):</label>
+            <input type="number" id="aqiInput" min="0" max="500" placeholder="Enter AQI value">
+        </div>
+        
+        <button onclick="analyzeAQI()">Analyze Air Quality</button>
+        
+        <div id="result" class="result"></div>
+    </div>
+
+    <script>
+        function analyzeAQI() {
+            const aqiInput = document.getElementById('aqiInput');
+            const resultDiv = document.getElementById('result');
+            const aqi = parseInt(aqiInput.value);
+            
+            // Input validation
+            if (isNaN(aqi) || aqi < 0 || aqi > 500) {
+                showResult('Please enter a valid AQI value between 0 and 500', 'unhealthy', '');
+                return;
+            }
+            
+            let level, className, recommendations;
+            
+            if (aqi <= 50) {
+                level = 'Good';
+                className = 'good';
+                recommendations = 'Air quality is excellent! Perfect for outdoor activities. No health concerns for anyone.';
+            } else if (aqi <= 100) {
+                level = 'Moderate';
+                className = 'moderate';
+                recommendations = 'Air quality is acceptable. Sensitive individuals should consider limiting prolonged outdoor exertion.';
+            } else if (aqi <= 150) {
+                level = 'Unhealthy for Sensitive Groups';
+                className = 'unhealthy-sensitive';
+                recommendations = 'Children, elderly, and people with respiratory conditions should limit outdoor activities.';
+            } else if (aqi <= 200) {
+                level = 'Unhealthy';
+                className = 'unhealthy';
+                recommendations = 'Everyone should limit outdoor activities. Wear masks when going outside.';
+            } else if (aqi <= 300) {
+                level = 'Very Unhealthy';
+                className = 'very-unhealthy';
+                recommendations = 'Avoid outdoor activities. Stay indoors with air purifiers if possible.';
+            } else {
+                level = 'Hazardous';
+                className = 'hazardous';
+                recommendations = 'Emergency conditions! Avoid all outdoor activities. Seek immediate shelter.';
+            }
+            
+            showResult(`AQI: ${aqi} - ${level}`, className, recommendations);
+        }
+        
+        function showResult(title, className, recommendation) {
+            const resultDiv = document.getElementById('result');
+            
+            resultDiv.innerHTML = `
+                <div class="level">${title}</div>
+                <div class="recommendation">${recommendation}</div>
+            `;
+            
+            resultDiv.className = `result ${className}`;
+            
+            // Trigger animation
+            setTimeout(() => {
+                resultDiv.classList.add('show');
+            }, 100);
+        }
+        
+        // Allow Enter key to trigger analysis
+        document.getElementById('aqiInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                analyzeAQI();
+            }
+        });
+        
+        // Auto-focus input on page load
+        window.addEventListener('load', function() {
+            document.getElementById('aqiInput').focus();
+        });
+    </script>
+</body>
+</html>

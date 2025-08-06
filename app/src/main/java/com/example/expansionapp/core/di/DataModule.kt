@@ -3,7 +3,10 @@ package com.example.expansionapp.core.di
 import android.content.Context
 import androidx.room.Room
 import com.example.expansionapp.core.constants.AppConstants
+import com.example.expansionapp.data.ai.AIWebAppGenerator
 import com.example.expansionapp.data.ai.LLMInference
+import com.example.expansionapp.data.ai.LocalWebServer
+import com.example.expansionapp.data.ai.MediaPipeLLMManager
 import com.example.expansionapp.data.ai.ModelDownloader
 import com.example.expansionapp.data.local.database.ExpansionDatabase
 import com.example.expansionapp.data.local.database.dao.ComponentDao
@@ -89,23 +92,31 @@ object DataModule {
         )
     }
 
+    // NOTE: Web App Generation System dependencies moved to AIModule to avoid duplicates
+
     @Provides
     @Singleton
     fun provideAIRepository(
         preferences: AppPreferences,
         @ApplicationContext context: Context,
-        templateRepository: TemplateRepository,
+        // Web App Generation System (provided by AIModule)
+        aiWebAppGenerator: AIWebAppGenerator,
+        localWebServer: LocalWebServer,
         llmInference: LLMInference,
         modelDownloader: ModelDownloader,
-        miniAppRepository: MiniAppRepository
+        miniAppRepository: MiniAppRepository,
+        mediaPipeManager: MediaPipeLLMManager
     ): AIRepository {
         return AIRepositoryImpl(
             preferences = preferences,
             context = context,
-            templateRepository = templateRepository,
+            // NEW: Web App Generation System!
+            aiWebAppGenerator = aiWebAppGenerator,
+            localWebServer = localWebServer,
             llmInference = llmInference,
             modelDownloader = modelDownloader,
-            miniAppRepository = miniAppRepository
+            miniAppRepository = miniAppRepository,
+            mediaPipeManager = mediaPipeManager
         )
     }
 

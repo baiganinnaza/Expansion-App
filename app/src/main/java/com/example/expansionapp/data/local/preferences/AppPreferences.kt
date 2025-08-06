@@ -48,11 +48,19 @@ class AppPreferences @Inject constructor(
     }
 
     fun getMaxTokens(): Int {
-        return prefs.getInt("max_tokens", AppConstants.DEFAULT_MAX_TOKENS)
+        return prefs.getInt(AppConstants.PREF_MAX_TOKENS, AppConstants.DEFAULT_MAX_TOKENS)
     }
 
-    fun setMaxTokens(tokens: Int) {
-        prefs.edit().putInt("max_tokens", tokens).apply()
+    fun setMaxTokens(maxTokens: Int) {
+        prefs.edit().putInt(AppConstants.PREF_MAX_TOKENS, maxTokens).apply()
+    }
+
+    fun getBooleanPreference(key: String, defaultValue: Boolean): Boolean {
+        return prefs.getBoolean(key, defaultValue)
+    }
+
+    fun setBooleanPreference(key: String, value: Boolean) {
+        prefs.edit().putBoolean(key, value).apply()
     }
 
     fun getLastUsedAppType(): String {

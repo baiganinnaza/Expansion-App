@@ -65,8 +65,8 @@ private:
     void applyFeedForward(std::vector<float>& hidden_state, int layer);
     void computeLogits(const std::vector<float>& hidden_state, std::vector<float>& logits);
     int sampleFromLogits(const std::vector<float>& logits, float temperature);
-    std::string generateFallbackCode();
-    std::string generateIntelligentCode(const std::string& prompt);
+    std::string generateFallbackWebCode();
+    std::string generateIntelligentWebCode(const std::string& prompt);
     
 public:
     MinimalLlama();

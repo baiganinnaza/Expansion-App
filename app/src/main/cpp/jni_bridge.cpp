@@ -180,10 +180,10 @@ Java_com_example_expansionapp_data_ai_GemmaModelManager_generateNative(
             return env->NewStringUTF("Error: Failed to get prompt");
         }
 
-        // Validate and clamp parameters to safe ranges
-        if (maxTokens < 1 || maxTokens > 2048) {
+        // Validate and clamp parameters to safe ranges - МАКСИМАЛЬНО ОТКРЫВАЕМ GEMMA
+        if (maxTokens < 1 || maxTokens > 8192) {
             LOGD("Clamping maxTokens from %d to safe range", maxTokens);
-            maxTokens = std::max(1, std::min(512, (int)maxTokens));
+            maxTokens = std::max(1, std::min(8192, (int)maxTokens));
         }
 
         if (temperature < 0.1f || temperature > 2.0f) {

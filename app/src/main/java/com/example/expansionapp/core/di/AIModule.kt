@@ -2,15 +2,16 @@ package com.example.expansionapp.core.di
 
 import android.content.Context
 import com.example.expansionapp.core.constants.AppConstants
+import com.example.expansionapp.data.ai.AIWebAppGenerator
+import com.example.expansionapp.data.ai.DirectWebGenerator
 import com.example.expansionapp.data.ai.GemmaModelManager
 import com.example.expansionapp.data.ai.HardwareAccelerationManager
+import com.example.expansionapp.data.ai.LocalWebServer
 import com.example.expansionapp.data.ai.LLMInference
 import com.example.expansionapp.data.ai.MediaPipeLLMManager
 import com.example.expansionapp.data.ai.ModelDiscoveryManager
 import com.example.expansionapp.data.ai.ModelDownloader
-import com.example.expansionapp.data.ai.PromptProcessor
-import com.example.expansionapp.data.ai.ResponseParser
-import com.example.expansionapp.data.ai.StructuredCodeParser
+import com.example.expansionapp.data.ai.WebAppPrompts
 import com.example.expansionapp.data.local.preferences.AppPreferences
 import com.google.gson.Gson
 import dagger.Module
@@ -88,14 +89,8 @@ object AIModule {
 
     @Provides
     @Singleton
-    fun providePromptProcessor(): PromptProcessor {
-        return PromptProcessor()
-    }
-
-    @Provides
-    @Singleton
-    fun provideResponseParser(gson: Gson): ResponseParser {
-        return ResponseParser(gson)
+    fun provideWebAppPrompts(): WebAppPrompts {
+        return WebAppPrompts()
     }
     
     @Provides
@@ -117,43 +112,53 @@ object AIModule {
 
     @Provides
     @Singleton
-    fun provideStructuredCodeParser(): StructuredCodeParser {
-        return StructuredCodeParser()
+    fun provideLLMInference(
+        gemmaModelManager: GemmaModelManager
+    ): LLMInference {
+        return LLMInference(gemmaModelManager)
+    }
+    
+    @Provides
+    @Singleton
+    fun provideDirectWebGenerator(
+        gemmaModelManager: GemmaModelManager
+    ): DirectWebGenerator {
+        return DirectWebGenerator(gemmaModelManager)
     }
 
-
+    @Provides
+    @Singleton
+    fun provideLocalWebServer(
+        @ApplicationContext context: Context
+    ): LocalWebServer {
+        return LocalWebServer(context)
+    }
 
     @Provides
     @Singleton
     fun provideMediaPipeLLMManager(
-        @ApplicationContext context: Context,
-        modelDownloader: ModelDownloader,
-        modelDiscovery: ModelDiscoveryManager,
-        hardwareAcceleration: HardwareAccelerationManager,
-        structuredParser: StructuredCodeParser
+        directWebGenerator: DirectWebGenerator,
+        webAppPrompts: WebAppPrompts,
+        @ApplicationContext context: Context
     ): MediaPipeLLMManager {
         return MediaPipeLLMManager(
-            context = context,
-            modelDownloader = modelDownloader,
-            modelDiscovery = modelDiscovery,
-            hardwareAcceleration = hardwareAcceleration,
-            structuredParser = structuredParser
+            directWebGenerator = directWebGenerator,
+            webAppPrompts = webAppPrompts,
+            context = context
         )
     }
 
     @Provides
     @Singleton
-    fun provideLLMInference(
-        legacyModelManager: GemmaModelManager,
-        mediaPipeManager: MediaPipeLLMManager,
-        promptProcessor: PromptProcessor,
-        responseParser: ResponseParser
-    ): LLMInference {
-        return LLMInference(
-            legacyModelManager = legacyModelManager,
-            mediaPipeManager = mediaPipeManager,
-            promptProcessor = promptProcessor,
-            responseParser = responseParser
+    fun provideAIWebAppGenerator(
+        llmInference: LLMInference,
+        webPrompts: WebAppPrompts,
+        directWebGenerator: DirectWebGenerator
+    ): AIWebAppGenerator {
+        return AIWebAppGenerator(
+            llmInference = llmInference,
+            webPrompts = webPrompts,
+            directWebGenerator = directWebGenerator
         )
     }
 }

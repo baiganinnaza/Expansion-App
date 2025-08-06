@@ -24,6 +24,7 @@ import java.util.*
 fun MiniAppCard(
     miniApp: MiniApp,
     onClick: () -> Unit,
+    onOpenWebApp: ((String) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     var showMenu by remember { mutableStateOf(false) }
@@ -32,7 +33,7 @@ fun MiniAppCard(
         onClick = onClick,
         modifier = modifier
             .fillMaxWidth()
-            .height(180.dp),
+            .height(if (miniApp.type == "web_app") 220.dp else 180.dp),
         shape = RoundedCornerShape(16.dp)
     ) {
         Column(
@@ -120,30 +121,83 @@ fun MiniAppCard(
             )
 
             // Footer
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                // Type Badge
-                Surface(
-                    shape = CircleShape,
-                    color = getAppColor(miniApp.type).copy(alpha = 0.1f)
+            if (miniApp.type == "web_app") {
+                // Web App Footer with URL button
+                Column {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        // Type Badge
+                        Surface(
+                            shape = CircleShape,
+                            color = getAppColor(miniApp.type).copy(alpha = 0.1f)
+                        ) {
+                            Text(
+                                text = "Web App",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = getAppColor(miniApp.type),
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                            )
+                        }
+
+                        // Last Modified
+                        Text(
+                            text = formatDate(miniApp.lastModified),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    
+                    Spacer(modifier = Modifier.height(8.dp))
+                    
+                    // Open Web App Button
+                    val webComponent = miniApp.components.firstOrNull { it.properties["type"] == "web_app" }
+                    val serverUrl = webComponent?.properties?.get("serverUrl") as? String
+                    
+                    if (serverUrl != null && onOpenWebApp != null) {
+                        OutlinedButton(
+                            onClick = { onOpenWebApp(serverUrl) },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.OpenInBrowser,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text("Open Web App")
+                        }
+                    }
+                }
+            } else {
+                // Regular Footer
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
+                    // Type Badge
+                    Surface(
+                        shape = CircleShape,
+                        color = getAppColor(miniApp.type).copy(alpha = 0.1f)
+                    ) {
+                        Text(
+                            text = miniApp.type.capitalize(),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = getAppColor(miniApp.type),
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                        )
+                    }
+
+                    // Last Modified
                     Text(
-                        text = miniApp.type.capitalize(),
+                        text = formatDate(miniApp.lastModified),
                         style = MaterialTheme.typography.labelSmall,
-                        color = getAppColor(miniApp.type),
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-
-                // Last Modified
-                Text(
-                    text = formatDate(miniApp.lastModified),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
             }
         }
     }
@@ -157,6 +211,7 @@ private fun getAppIcon(type: String): ImageVector {
         "calculator" -> Icons.Default.Calculate
         "todo" -> Icons.Default.Checklist
         "timer" -> Icons.Default.Timer
+        "web_app" -> Icons.Default.Language
         else -> Icons.Default.Apps
     }
 }
@@ -169,6 +224,7 @@ private fun getAppColor(type: String): androidx.compose.ui.graphics.Color {
         "calculator" -> androidx.compose.ui.graphics.Color(0xFF9C27B0)
         "todo" -> androidx.compose.ui.graphics.Color(0xFFFF9800)
         "timer" -> androidx.compose.ui.graphics.Color(0xFF00BCD4)
+        "web_app" -> androidx.compose.ui.graphics.Color(0xFF673AB7)
         else -> Orange
     }
 }
