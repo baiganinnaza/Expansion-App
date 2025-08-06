@@ -68,28 +68,50 @@ class DirectWebGenerator @Inject constructor(
                 return@withContext generateMinimalHTML(userPrompt)
             }
             
-            // ULTRA STRICT: Reject ANY Android/Kotlin code patterns
-            val hasAndroidCode = result.contains("@Composable") || 
-                                result.contains("DynamicContainer") ||
-                                result.contains("DynamicText") ||
-                                result.contains("DynamicButton") ||
-                                result.contains("fun ") ||
-                                result.contains("remember {") ||
-                                result.contains("mutableStateOf") ||
-                                result.contains("modifier = Modifier") ||
-                                result.contains("import androidx") ||
-                                result.contains("import android") ||
-                                result.contains("package com.") ||
-                                result.contains("val ") ||
-                                result.contains("var ") ||
-                                result.contains("class ") ||
-                                result.contains("data class") ||
-                                result.contains("sealed class") ||
-                                result.contains("Compose") ||
-                                result.contains("LazyColumn") ||
-                                result.contains("Column(") ||
-                                result.contains("Row(") ||
-                                result.contains("Box(")
+            // Check if it's HTML content - handle both normal and spaced tokens
+            val isHtmlContent = result.contains("<!DOCTYPE") || 
+                               result.contains("<!D O C T Y P E") ||  // Handle spaced tokens
+                               result.contains("<html") || 
+                               result.contains("< h t m l") ||        // Handle spaced tokens
+                               result.contains("<head>") || 
+                               result.contains("< h e a d >") ||      // Handle spaced tokens
+                               result.contains("<body>") ||
+                               result.contains("< b o d y >") ||      // Handle spaced tokens
+                               result.contains("<div") ||
+                               result.contains("< d i v") ||          // Handle spaced tokens
+                               result.contains("<script>") ||
+                               result.contains("< s c r i p t >") ||  // Handle spaced tokens
+                               result.contains("<style>") ||
+                               result.contains("< s t y l e >")
+            
+            // COMPLETELY SKIP Android checks for HTML content
+            val hasAndroidCode = if (isHtmlContent) {
+                Log.i(TAG, "✅ HTML content detected - skipping all Android checks")
+                false  // NO Android checks for HTML content
+            } else {
+                // For non-HTML content, apply strict checks
+                result.contains("@Composable") || 
+                result.contains("DynamicContainer") ||
+                result.contains("DynamicText") ||
+                result.contains("DynamicButton") ||
+                result.contains("fun ") ||
+                result.contains("remember {") ||
+                result.contains("mutableStateOf") ||
+                result.contains("modifier = Modifier") ||
+                result.contains("import androidx") ||
+                result.contains("import android") ||
+                result.contains("package com.") ||
+                result.contains("val ") ||
+                result.contains("var ") ||
+                result.contains("class ") ||
+                result.contains("data class") ||
+                result.contains("sealed class") ||
+                result.contains("Compose") ||
+                result.contains("LazyColumn") ||
+                result.contains("Column(") ||
+                result.contains("Row(") ||
+                result.contains("Box(")
+            }
             
             if (hasAndroidCode) {
                 Log.w(TAG, "🚫 DETECTED ANDROID/COMPOSE CODE - switching to minimal HTML fallback")

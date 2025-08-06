@@ -19,6 +19,7 @@ class GemmaModelManager @Inject constructor(
     private val ioDispatcher = Dispatchers.IO
     private var modelHandle: Long = 0L
     private var isLoaded = false
+    private var generationCount: Int = 0
     
     private val modelPath: String
         get() = modelDownloader.getModelPath()
@@ -297,6 +298,15 @@ class GemmaModelManager @Inject constructor(
             }
 
             Log.i(TAG, "Generating text for prompt: ${prompt.take(50)}...")
+            
+            // Temporarily reload model every 5 generations to prevent degradation
+            // This is a workaround until we implement proper state clearing
+            if (generationCount % 5 == 0 && generationCount > 0) {
+                Log.i(TAG, "Reloading model to prevent degradation (generation #$generationCount)")
+                unloadModel()
+                loadModel()
+            }
+            generationCount++
             
             // Add timeout protection for native call
             val result = kotlinx.coroutines.withTimeoutOrNull(60000L) {

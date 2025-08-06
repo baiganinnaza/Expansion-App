@@ -67,6 +67,8 @@ private:
     int sampleFromLogits(const std::vector<float>& logits, float temperature);
     std::string generateFallbackWebCode();
     std::string generateIntelligentWebCode(const std::string& prompt);
+    std::vector<int> performPureTokenGeneration(const std::vector<int>& input_tokens, int max_tokens, float temperature);
+    void addPureTokens(std::vector<int>& tokens, const std::string& text);
     
 public:
     MinimalLlama();

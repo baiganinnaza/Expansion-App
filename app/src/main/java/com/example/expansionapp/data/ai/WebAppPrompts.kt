@@ -86,17 +86,23 @@ Generate a complete, working HTML web application that exactly matches the user'
     ): String {
         
         val basePrompt = """
-USER REQUEST: $userRequest
+🎯 FOCUS: Create EXACTLY what the user requests - nothing else!
 
-Generate a complete, self-contained web application that fulfills this EXACT request.
+USER REQUEST: "$userRequest"
 
-STRUCTURE REQUIREMENTS:
+🚨 CRITICAL: You MUST implement THIS EXACT request. Do not create a generic app or template.
+
+STEP 1: Analyze the request - what specific functionality does the user want?
+STEP 2: Design the app to match EXACTLY what they asked for
+STEP 3: Generate complete working code with that specific functionality
+
+MANDATORY STRUCTURE:
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>[App Title Based on Request]</title>
+    <title>[Specific Title Matching User Request]</title>
     <style>
         /* Modern CSS with flexbox/grid, responsive design */
         /* Use CSS custom properties for theming */

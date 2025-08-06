@@ -33,7 +33,8 @@
       "Bash(.gradlew assembleDebug)",
       "Bash(kotlin test_ai_generation.kt:*)",
       "Bash(.gradlew build --stacktrace)",
-      "Bash(-exec kotlinc -classpath /dev/null -no-stdlib \"{}\")"
+      "Bash(-exec kotlinc -classpath /dev/null -no-stdlib \"{}\")",
+      "Bash(..gradlew assembleDebug)"
     ],
     "deny": []
   }
